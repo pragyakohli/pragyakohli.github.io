@@ -1,0 +1,118 @@
+/* Colours and font from webcam_hero (src/style.css) */
+:root {
+  --bg: #030303;
+  --white: #f0eee9; /* Cloud Dancer: every "white" is this soft off-white */
+  --cobalt: #0047ab; /* button background */
+  --accent: #2f6bff; /* highlighted words on the dark background */
+  --glass: rgba(240, 238, 233, 0.1);
+  --glass-edge: rgba(240, 238, 233, 0.22);
+  --font: "Cousine", "Liberation Mono", ui-monospace, monospace;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; scroll-snap-type: y mandatory; }
+body { background: var(--bg); color: var(--white); font-family: var(--font); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+a { color: inherit; text-decoration: none; }
+
+/* ---------- two scrolls: the hero stays pinned for two screens of scrolling ---------- */
+.scroller { position: relative; height: 200vh; height: 200dvh; }
+.snap { position: absolute; left: 0; top: 0; width: 1px; height: 100vh; height: 100dvh; scroll-snap-align: start; }
+.snap-2 { top: 100vh; top: 100dvh; }
+
+/* ---------- hero ---------- */
+.hero { position: sticky; top: 0; height: 100vh; height: 100dvh; overflow: hidden; background: var(--bg); }
+#stage { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.shade {
+  position: absolute; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse at center, rgba(0, 0, 0, 0.42) 0%, rgba(0, 0, 0, 0.12) 60%, transparent 85%),
+    linear-gradient(to bottom, rgba(0, 0, 0, 0.15), transparent 35%, transparent 70%, rgba(0, 0, 0, 0.35));
+}
+
+/* each scroll's content, centred; script.js fades and moves them as you scroll */
+.slide {
+  position: absolute; inset: 0; z-index: 1;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 0 16px; text-align: center; pointer-events: none;
+}
+.slide.on .btn { pointer-events: auto; }
+.slide-2 { opacity: 0; }
+
+/* the double faded line: two hairlines 4px apart, both fading out at the ends */
+.dline {
+  display: block; width: min(860px, 90%); height: 5px; pointer-events: none;
+  background:
+    linear-gradient(90deg, transparent, var(--white) 20% 80%, transparent) top / 100% 1px no-repeat,
+    linear-gradient(90deg, transparent, var(--white) 32% 68%, transparent) bottom / 100% 1px no-repeat;
+  opacity: 0.35;
+}
+
+/* type sizes from webcam_hero's typography settings */
+.headline {
+  margin: 26px 0;
+  font-size: clamp(26px, 6vw, 84px); font-weight: 700; line-height: 1.05; letter-spacing: -0.03em;
+  text-shadow: 0 2px 30px rgba(0, 0, 0, 0.45);
+}
+.accent { color: var(--accent); }
+.body {
+  margin: 30px auto 40px; max-width: 46rem;
+  font-size: clamp(18px, 2.2vw, 30px); line-height: 1.5;
+  color: rgba(240, 238, 233, 0.85); text-shadow: 0 1px 12px rgba(0, 0, 0, 0.6);
+}
+
+/* ---------- buttons ---------- */
+.buttons { display: flex; gap: 16px; justify-content: center; margin-bottom: 30px; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 48px; min-width: 200px; padding: 0 32px;
+  font-size: 16px; font-weight: 700; line-height: 1;
+  border: 1px solid transparent; transition: background 0.3s, color 0.3s, border-color 0.3s;
+}
+.btn svg { width: 16px; height: 16px; transition: transform 0.2s; }
+.btn:hover svg { transform: translateX(2px); }
+.btn-primary { background: var(--cobalt); color: var(--white); }
+.btn-glass {
+  background: var(--glass); border-color: var(--glass-edge);
+  backdrop-filter: blur(14px) saturate(1.3); -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  box-shadow: inset 0 1px 0 rgba(240, 238, 233, 0.18);
+}
+.btn:hover { background: var(--white); color: #000; border-color: var(--white); }
+
+/* ---------- scroll hint ---------- */
+.cue {
+  position: absolute; left: 0; right: 0; bottom: 32px; z-index: 1; text-align: center; pointer-events: none;
+  font-size: 16px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.9);
+}
+.cue span { display: inline-block; animation: bounce 1s infinite; }
+@keyframes bounce {
+  0%, 100% { transform: translateY(-25%); animation-timing-function: cubic-bezier(0.8, 0, 1, 1); }
+  50% { transform: none; animation-timing-function: cubic-bezier(0, 0, 0.2, 1); }
+}
+
+/* ---------- loader ---------- */
+.loader {
+  position: absolute; inset: 0; z-index: 2; background: #000;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+  transition: opacity 0.7s;
+}
+.loader.done { opacity: 0; pointer-events: none; }
+.loader p { font-size: 14px; color: rgba(240, 238, 233, 0.6); }
+.spinner { width: 40px; height: 40px; border-radius: 50%; border: 2px solid rgba(240, 238, 233, 0.2); border-top-color: var(--white); animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---------- phones ---------- */
+@media (max-width: 640px) {
+  .buttons { flex-direction: column; align-items: center; }
+  .headline { margin: 20px 0; }
+  .body { margin: 24px auto 32px; }
+}
+
+/* ---------- ?preview (the small card on the work page): just the glass ---------- */
+html[data-preview] { scroll-snap-type: none; overflow: hidden; }
+[data-preview] .scroller { height: 100vh; }
+[data-preview] .slide, [data-preview] .cue, [data-preview] .loader { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cue span, .spinner { animation: none; }
+}

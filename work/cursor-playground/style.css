@@ -1,0 +1,172 @@
+/* Cursor Playground: a black folder, a softly lit pearl mascot whose glow follows his mood, a trail of glowing
+   balloon smileys (app.js, faces.js). The only words on screen are his state. */
+:root {
+  --bg: #050506;
+  --ink: #1b1a1f; /* the features drawn on the faces */
+  --light: #f2f2ee;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+  --lime: #dcf34b;
+  --lav: #a98bff;
+  --cream: #f3eee2;
+  --blush: #a98bff;
+  --tongue: #ff6fa8;
+  /* one colour per mood: it tints his glow, the marks around him and the status */
+  --sleeping: var(--lav);
+  --normal: var(--cream);
+  --excited: var(--lime);
+  --winking: #ff9ccc;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { min-height: 100%; background: var(--bg); color: var(--light); font-family: var(--mono); -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+:focus-visible { outline: 2px solid var(--c, var(--light)); outline-offset: 4px; border-radius: 8px; }
+
+/* the mood colour, set on the panel (and the card's stage) and picked up by everything inside */
+[data-state="sleeping"] { --c: var(--sleeping); }
+[data-state="normal"] { --c: var(--normal); }
+[data-state="excited"] { --c: var(--excited); }
+[data-state="winking"] { --c: var(--winking); }
+
+/* ---------------------------------------------------------------- the folder */
+.panel {
+  position: relative; min-height: 100vh; min-height: 100svh; overflow: hidden;
+  display: grid; grid-template-rows: 1fr auto auto; justify-items: center; align-items: center; gap: clamp(14px, 3vh, 28px);
+  padding: clamp(20px, 5vh, 56px) 16px clamp(24px, 5vh, 56px);
+  /* a faint dot grid */
+  background: radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px) 0 0 / 24px 24px, var(--bg);
+}
+.status {
+  font-size: clamp(13px, 1.4vw, 16px); font-weight: 500; letter-spacing: 0.32em; text-transform: uppercase; padding-left: 0.32em;
+  color: var(--c); transition: color 0.5s; text-shadow: 0 0 18px var(--c);
+}
+
+/* ---------------------------------------------------------------- the mascot */
+.poke { border-radius: 50%; position: relative; z-index: 1; -webkit-tap-highlight-color: transparent; }
+.stage { width: min(56vmin, 380px); aspect-ratio: 1; position: relative; }
+/* a soft glow of his mood colour around him */
+.stage::before {
+  content: ""; position: absolute; inset: 6%; border-radius: 50%; background: var(--c); filter: blur(48px); opacity: 0.3;
+  transition: background 0.6s, opacity 0.6s;
+}
+.stage[data-state="sleeping"]::before { opacity: 0.22; }
+.stage[data-state="excited"]::before { opacity: 0.45; }
+.mascot { position: relative; width: 100%; height: 100%; overflow: visible; display: block; }
+.mascot * { transform-box: fill-box; transform-origin: center; }
+.mascot .head { fill: url(#ball-pearl); }
+.mascot .floor { fill: url(#floor-light); }
+.mascot .line, .mascot .line path { fill: none; stroke: var(--ink); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+.mascot .white { fill: #fff; }
+.mascot .ink-fill { fill: var(--ink); }
+.mascot .shine { fill: #fff; }
+.mascot .shine-2 { opacity: 0.9; }
+.mascot .tongue { fill: var(--tongue); }
+.mascot .blush path { fill: none; stroke: var(--blush); stroke-width: 2.6; stroke-linecap: round; opacity: 0.85; }
+.mascot .accent, .mascot .accent path { fill: none; stroke: var(--c); stroke-width: 3.4; stroke-linecap: round; transition: stroke 0.5s; }
+.mascot .spark { fill: none; stroke: #fff; stroke-width: 2; stroke-linejoin: round; }
+
+/* everything that changes between moods fades and scales, never jumps */
+.mascot .eye, .mascot .eye-r, .mascot .brow, .mascot .eyes-squeeze, .mascot .eyes-closed, .mascot .wink-eye, .mascot .mouth,
+.mascot .sparkles, .mascot .pop, .mascot .ticks, .mascot .zzz, .mascot .blush { transition: opacity 0.3s ease, transform 0.35s cubic-bezier(0.3, 1.4, 0.5, 1); }
+/* the pupils follow the pointer inside the whites (app.js sets --lx / --ly on the eyes group) */
+.mascot .pupil { transform: translate(calc(var(--lx, 0px) * 0.85), calc(var(--ly, 0px) * 0.85)); transform-box: view-box; transform-origin: 0 0; }
+
+/* normal */
+.mascot .eyes-squeeze, .mascot .eyes-closed, .mascot .wink-eye, .mascot .mouth-excited, .mascot .mouth-sleep, .mascot .mouth-wink,
+.mascot .sparkles, .mascot .pop, .mascot .ticks, .mascot .zzz { opacity: 0; }
+.mascot .mouth-excited, .mascot .mouth-wink, .mascot .eyes-squeeze { transform: scale(0.6); }
+.mascot .wink-eye { transform: scaleY(0.3); }
+.mascot .pop { transform: translateY(8px) scale(0.7); }
+.mascot[data-state="normal"] .eye-open { animation: blink 5.5s infinite; }
+@keyframes blink { 0%, 93%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+.mascot[data-state="normal"] .m-body { animation: float 4.5s ease-in-out infinite; }
+@keyframes float { 50% { transform: translateY(-5px); } }
+
+/* excited: eyes squeezed > <, a big open laugh, pop lines, sparkles and a bounce */
+.mascot[data-state="excited"] .eye, .mascot[data-state="excited"] .brow { opacity: 0; transform: scale(0.6); }
+.mascot[data-state="excited"] .eyes-squeeze { opacity: 1; transform: scale(1); }
+.mascot[data-state="excited"] .mouth-normal { opacity: 0; }
+.mascot[data-state="excited"] .mouth-excited { opacity: 1; transform: scale(1); }
+.mascot[data-state="excited"] .blush { transform: scale(1.15); }
+.mascot[data-state="excited"] .pop { opacity: 1; transform: none; }
+.mascot[data-state="excited"] .sparkles { opacity: 1; }
+.mascot[data-state="excited"] .spark { animation: twinkle 1.1s ease-in-out infinite; animation-delay: calc(var(--i) * 0.18s); }
+@keyframes twinkle { 0%, 100% { transform: scale(0.5) rotate(0deg); opacity: 0.4; } 50% { transform: scale(1.2) rotate(45deg); opacity: 1; } }
+.mascot[data-state="excited"] .m-body { animation: bounce 0.9s cubic-bezier(0.3, 1.5, 0.5, 1) infinite alternate; }
+@keyframes bounce { from { transform: scale(1.02) translateY(0); } to { transform: scale(1.05) translateY(-8px); } }
+
+/* winking: the right eye shuts into an arc, a crooked grin with the tongue out, a little tilt */
+.mascot[data-state="winking"] .eye-r, .mascot[data-state="winking"] .brow-r { opacity: 0; transform: scaleY(0.1); }
+.mascot[data-state="winking"] .wink-eye { opacity: 1; transform: scaleY(1); }
+.mascot[data-state="winking"] .mouth-normal { opacity: 0; }
+.mascot[data-state="winking"] .mouth-wink { opacity: 1; transform: scale(1); }
+.mascot[data-state="winking"] .ticks { opacity: 1; }
+.mascot[data-state="winking"] .m-body { animation: tilt 0.9s cubic-bezier(0.3, 1.5, 0.5, 1) both; }
+@keyframes tilt { 40% { transform: rotate(-7deg) scale(1.03); } 100% { transform: rotate(-4deg) scale(1.01); } }
+
+/* sleeping: eyes closed with lashes, a small "o" mouth, slow breathing, Zzz */
+.mascot[data-state="sleeping"] .eye, .mascot[data-state="sleeping"] .brow { opacity: 0; transform: scaleY(0.08); }
+.mascot[data-state="sleeping"] .eyes-closed { opacity: 1; }
+.mascot[data-state="sleeping"] .mouth-normal { opacity: 0; }
+.mascot[data-state="sleeping"] .mouth-sleep { opacity: 1; }
+.mascot[data-state="sleeping"] .m-body { animation: breathe 3.6s ease-in-out infinite; }
+@keyframes breathe { 50% { transform: scale(1.025); } }
+.mascot .zzz text { font-family: var(--mono); font-weight: 700; fill: var(--c); opacity: 0; }
+.mascot[data-state="sleeping"] .zzz { opacity: 1; }
+.mascot[data-state="sleeping"] .zzz text { animation: zzz 3s ease-out infinite; }
+.mascot[data-state="sleeping"] .zzz text:nth-child(2) { animation-delay: 1s; }
+.mascot[data-state="sleeping"] .zzz text:nth-child(3) { animation-delay: 2s; }
+@keyframes zzz { 0% { opacity: 0; transform: translate(-6px, 10px) scale(0.7); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(10px, -14px) scale(1.15); } }
+
+/* ---------------------------------------------------------------- the icon buttons */
+.actions { display: flex; justify-content: center; gap: 14px; position: relative; z-index: 2; }
+.actions a, .actions button {
+  width: 52px; height: 52px; display: grid; place-items: center; border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.22); color: var(--light); background: rgba(255, 255, 255, 0.04);
+  transition: background 0.25s, border-color 0.25s, color 0.25s, transform 0.25s;
+}
+.actions a:hover, .actions button:hover, .actions a:focus-visible, .actions button:focus-visible {
+  background: var(--c); border-color: var(--c); color: var(--ink); transform: translateY(-2px);
+}
+.ic { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+
+/* ---------------------------------------------------------------- the trail */
+.trail { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+.particle {
+  position: absolute; width: var(--size); height: var(--size); will-change: transform, opacity;
+  animation: pop var(--life) cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+}
+@keyframes pop {
+  0% { opacity: 0; transform: translate(-50%, -50%) rotate(calc(var(--r) * -0.4)) scale(0.3); }
+  18% { opacity: 1; transform: translate(-50%, -50%) translate(calc(var(--dx) * 0.15), calc(var(--dy) * 0.1)) rotate(calc(var(--r) * 0.2)) scale(calc(var(--s) * 1.1)); }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -50%) translate(var(--dx), var(--dy)) rotate(var(--r)) scale(calc(var(--s) * 0.7)); }
+}
+/* each one is a glowing balloon on a curly string */
+.mini { width: 100%; height: 100%; display: block; overflow: visible; }
+.mini.lime { --t: var(--lime); }
+.mini.lav { --t: var(--lav); }
+.mini.cream { --t: var(--cream); }
+.mini .ball { filter: drop-shadow(0 0 6px var(--t)); }
+.mini path, .mini ellipse { fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.mini .ink-fill, .mini path.ink-fill { fill: var(--ink); stroke: none; }
+.mini .string { stroke: var(--t); stroke-width: 1.2; opacity: 0.9; }
+.mini .dot { fill: var(--t); }
+
+/* ---------------------------------------------------------------- the work-page card: just the mascot */
+.preview { height: 100vh; display: grid; place-items: center; background: radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px) 0 0 / 24px 24px, var(--bg); }
+.preview .stage { width: min(70vmin, 380px); }
+
+/* ---------------------------------------------------------------- small screens */
+@media (max-width: 640px) {
+  .stage { width: min(76vw, 320px); }
+}
+
+/* ---------------------------------------------------------------- reduced motion: moods still change, gently */
+@media (prefers-reduced-motion: reduce) {
+  .mascot .m-body, .mascot .eye-open, .mascot .spark, .mascot .zzz text { animation: none !important; }
+  .mascot .zzz text { opacity: 1; }
+  .mascot .eye, .mascot .eye-r, .mascot .brow, .mascot .eyes-squeeze, .mascot .eyes-closed, .mascot .wink-eye, .mascot .mouth,
+  .mascot .sparkles, .mascot .pop, .mascot .ticks, .mascot .zzz, .mascot .blush { transition: opacity 0.2s; }
+  .actions a, .actions button { transition: none; }
+}

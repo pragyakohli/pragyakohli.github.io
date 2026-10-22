@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Get noticed in the crowd</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <!-- index.html?preview: just the crowd, no words (the small card on the work page) -->
+    <script>
+      if (new URLSearchParams(location.search).has("preview")) document.documentElement.dataset.preview = "";
+    </script>
+    <!-- A hero over a flat cartoon crowd: side-on people with thick black outlines walking both ways, mostly in greys,
+         a few in bright colours. Drawn on a canvas by
+         script.js, no images. -->
+    <canvas id="crowd" aria-hidden="true"></canvas>
+
+    <section class="hero">
+      <h1>Get noticed<br />in the crowd</h1>
+      <p class="sub">Marketing that puts your brand in front of the right people, and gives them a reason to stop.</p>
+      <a class="cta" href="../../contact.html" target="_top">Talk to us</a>
+    </section>
+
+    <script src="script.js"></script>
+  </body>
+</html>

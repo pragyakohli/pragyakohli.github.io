@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Shortcuts for builders</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;800;900&family=Caveat:wght@600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body>
+    <!-- index.html?preview: just the keys (the small card on the work page) -->
+    <script>
+      if (new URLSearchParams(location.search).has("preview")) document.documentElement.dataset.preview = "";
+    </script>
+
+    <!-- A hero for a (made-up) developer tool: a big headline, and a pile of soft clay keycaps along the
+         bottom. Type on your keyboard (or click a key) and the matching keycap presses down (script.js). -->
+    <section class="hero">
+      <div class="copy">
+        <p class="kicker">For people who ship</p>
+        <h1><span class="big">shortcuts</span><span class="small">for everything</span></h1>
+        <p class="sub">One command bar for your code, your docs and your deploys. Press <kbd>Ctrl</kbd> <kbd>K</kbd> and go.</p>
+        <div class="ctas">
+          <a class="btn" href="../../contact.html" target="_top">Get early access</a>
+        </div>
+      </div>
+
+      <!-- the keycaps; script.js places them -->
+      <div class="pile" data-pile aria-hidden="true"></div>
+    </section>
+
+    <script src="script.js"></script>
+  </body>
+</html>

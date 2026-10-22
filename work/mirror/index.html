@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mirror</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Cousine:wght@400;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <!-- index.html?preview: only the frosted glass and grid, no words and no camera
+         (used for the small card on the work page, so the camera is only asked for when the work is opened) -->
+    <script>
+      if (new URLSearchParams(location.search).has("preview")) document.documentElement.dataset.preview = "";
+    </script>
+    <!-- The hero from webcam_hero, as a frosted mirror: the live webcam behind frosted glass, cut by an
+         uneven grid of double faded lines. The cells under the cursor (and wherever you move) clear up.
+         It takes two scrolls: the hero stays pinned while the headline gives way to the text and buttons. -->
+    <div class="scroller" id="scroller">
+      <!-- where each scroll stops -->
+      <span class="snap" aria-hidden="true"></span>
+      <span class="snap snap-2" id="step-2" aria-hidden="true"></span>
+
+      <section class="hero" id="hero">
+        <!-- Layer 1: webcam + frost + grid, all drawn by script.js -->
+        <canvas id="stage" aria-hidden="true"></canvas>
+        <!-- Layer 2: darkens top, bottom and centre so the text stays readable -->
+        <div class="shade" aria-hidden="true"></div>
+
+        <!-- Layer 3, scroll 1: the headline -->
+        <div class="slide on" id="slide1">
+          <i class="dline"></i>
+          <!-- data-nocam: what shows instead when the visitor doesn't allow the camera (script.js) -->
+          <h1 class="headline" data-nocam="HELLO,&lt;br /&gt;IS ANYONE &lt;span class=&quot;accent&quot;&gt;THERE&lt;/span&gt;?">HELLO,<br />YOU LOOK <span class="accent">GREAT</span> TODAY.</h1>
+          <i class="dline"></i>
+        </div>
+
+        <!-- Layer 3, scroll 2: the text and buttons -->
+        <div class="slide slide-2" id="slide2">
+          <i class="dline"></i>
+          <p class="body" data-nocam="Allow the camera and you'd be behind this glass. Move around: this is the kind of website we build. Interactive, personal, impossible to scroll past.">
+            That's you behind the glass. Move around: this is the kind of website we build. Interactive, personal,
+            impossible to scroll past.
+          </p>
+          <div class="buttons">
+            <a class="btn btn-primary" href="../../contact.html" target="_top">
+              Build Mine
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3" />
+              </svg>
+            </a>
+            <a class="btn btn-glass" href="../../work.html" target="_top">See More</a>
+          </div>
+          <i class="dline"></i>
+        </div>
+
+        <div class="cue" id="cue"><span>↓ scroll</span></div>
+
+        <!-- Layer 4: covers everything until the camera is allowed (or refused), then fades out -->
+        <div class="loader" id="loader">
+          <div class="spinner"></div>
+          <p>Allow camera access to continue</p>
+        </div>
+      </section>
+    </div>
+
+    <script src="script.js"></script>
+  </body>
+</html>

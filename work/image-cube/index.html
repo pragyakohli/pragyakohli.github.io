@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Image Cube</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <!-- index.html?preview: just the cube (the small card on the work page) -->
+    <script>
+      if (new URLSearchParams(location.search).has("preview")) document.documentElement.dataset.preview = "";
+    </script>
+
+    <!-- Two sections joined by one scroll. The stage stays pinned while the page scrolls:
+         1. a split hero: the words on the left, a blue-marble Rubik's cube on the right that floats, tumbles and
+            keeps solving itself;
+         2. as you scroll, the words fade, the cube glides to the centre and its 26 pieces fly apart into
+            floating background cubes, and the next section's words come up over them (script.js). -->
+    <div class="scroller" id="scroller">
+      <div class="stage">
+        <!-- the cube (and later its scattered pieces), drawn over the whole screen -->
+        <div class="scene" id="scene">
+          <div class="shadow" id="shadow"></div>
+          <div class="cube" id="cube"></div>
+        </div>
+
+        <section class="hero" id="hero">
+          <div class="copy">
+            <h1>Every piece<br />in its place.</h1>
+            <p class="sub">From the first idea to launch day, we put your website together, piece by piece, until it just works.</p>
+            <a class="cta" href="../../contact.html" target="_top">Start a project <span aria-hidden="true">→</span></a>
+          </div>
+          <!-- where the cube sits in the hero (script.js measures it) -->
+          <div class="slot" id="slot"></div>
+        </section>
+
+        <section class="next" id="next">
+          <h2>Built to fit<br />your business.</h2>
+          <p class="sub">Design, development and launch in one place. Every part made for how your business works, and nothing it doesn't need.</p>
+          <a class="cta" href="../../work.html" target="_top">See the work <span aria-hidden="true">→</span></a>
+        </section>
+      </div>
+    </div>
+
+    <script src="script.js"></script>
+  </body>
+</html>

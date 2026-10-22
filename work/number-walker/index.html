@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Money in motion</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <!-- index.html?preview: just the walker, no words (the small card on the work page) -->
+    <script>
+      if (new URLSearchParams(location.search).has("preview")) document.documentElement.dataset.preview = "";
+    </script>
+
+    <!-- A fintech hero: the words on the left; on the right, num.png (a commuter made of digits, a few lime green),
+         drawn on a canvas by script.js, shedding numbers on thin horizontal trails. It stays pinned while the
+         services slide up over it. -->
+    <div class="stage">
+      <canvas id="walker" aria-hidden="true"></canvas>
+
+      <section class="hero">
+        <div class="copy">
+          <h1>Money that moves with you</h1>
+          <p class="sub">Payments, savings and spending in one account, with every number updated the second it changes.</p>
+          <div class="ctas">
+            <a class="btn" href="../../contact.html" target="_top">Open an account</a>
+            <a class="btn ghost" href="../../contact.html" target="_top">See how it works</a>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Services: three cards, each a shape made of digits in motion (cards.js), with just the service's name -->
+    <section class="sheet" id="services" aria-label="Services">
+      <div class="services">
+        <article class="card">
+          <canvas data-shape="payments" aria-hidden="true"></canvas>
+          <h2>Payments</h2>
+        </article>
+        <article class="card">
+          <canvas data-shape="savings" aria-hidden="true"></canvas>
+          <h2>Savings</h2>
+        </article>
+        <article class="card">
+          <canvas data-shape="spending" aria-hidden="true"></canvas>
+          <h2>Spending</h2>
+        </article>
+      </div>
+    </section>
+
+    <script src="script.js"></script>
+    <script src="cards.js"></script>
+  </body>
+</html>

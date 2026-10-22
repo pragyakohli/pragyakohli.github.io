@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Concept Work - Portfolio</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body class="work-page">
+    <header class="hud">
+      <div class="hud-left">
+        <!-- shown only while a work is open full screen: top-left, where people look for "back" -->
+        <button class="nav-btn nav-back" id="closeCase" data-sfx>[&lt;- BACK]</button>
+        <span class="rule"></span>
+        <span data-site-name>PRAGYA KOHLI</span>
+        <span class="live"><i></i>ONLINE</span>
+        <button id="audioToggle" class="chip" data-sfx>
+          &lt;))
+          <span data-audio-label>OFF</span>
+        </button>
+      </div>
+      <nav class="hud-right">
+        <a class="nav-btn" href="index.html#hero" data-sfx>[HOME]</a>
+        <a class="nav-btn" href="contact.html" data-sfx data-say="Connect with me.">[CONNECT]</a>
+        <a class="nav-btn" href="work.html" data-sfx>[CONCEPT WORK]</a>
+      </nav>
+    </header>
+
+    <main class="work-stage">
+      <div class="work-cmd">pragya@portfolio:~/concept-work$ ls</div>
+      <!-- one small live screen per project, all the same square size; click to open full screen -->
+      <div class="work-grid" id="grid"></div>
+    </main>
+
+    <!-- full-screen interactive study -->
+    <div class="case" id="case">
+      <canvas id="caseCanvas"></canvas>
+      <div class="case-dom" id="caseDom"></div>
+      <!-- words over the study, for a work that has a `hero` (see work/soft-body/) -->
+      <div class="case-hero" id="caseHero" hidden><h2></h2><p></p><a href="contact.html" data-sfx></a></div>
+      <!-- controls for the shader studies: tune it, then ask for it (js/work.js) -->
+      <div class="case-panel" id="casePanel">
+        <div class="case-panel-bar">+--[ CONTROLS ]<i></i><button id="panelToggle" data-sfx aria-expanded="true">[-]</button></div>
+        <div class="case-panel-body">
+          <p class="case-panel-desc" id="caseDesc"></p>
+          <label><span>GLOW</span><input type="range" id="ctlIntensity" min="0.4" max="1.8" step="0.01" /><output></output></label>
+          <label><span>SPEED</span><input type="range" id="ctlSpeed" min="0" max="3" step="0.01" /><output></output></label>
+          <label><span>SIZE</span><input type="range" id="ctlScale" min="0.4" max="2.5" step="0.01" /><output></output></label>
+          <a class="case-panel-wide cta" id="ctlUse" href="contact.html" data-sfx>USE THIS ON YOUR SITE -&gt;</a>
+        </div>
+      </div>
+    </div>
+
+    <script src="js/fallback.js"></script>
+    <script type="module" src="js/work.js"></script>
+  </body>
+</html>

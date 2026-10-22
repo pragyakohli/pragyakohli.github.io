@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Three - Hotel operations platform</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="style.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+          "react": "https://esm.sh/react@18.3.1",
+          "react-dom/client": "https://esm.sh/react-dom@18.3.1/client?deps=react@18.3.1",
+          "htm": "https://esm.sh/htm@3.1.1"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <!-- index.html?preview: just the lobby, no interface (the small card on the work page) -->
+    <script>
+      if (new URLSearchParams(location.search).has("preview")) document.documentElement.dataset.preview = "";
+    </script>
+
+    <!-- A hotel software hero: a warm marble lobby in 3D (scene.js) with the product's glass panels floating in it
+         as real interface (app.js, React). Design reference: ../../hotel.png -->
+    <canvas id="scene" aria-hidden="true"></canvas>
+    <!-- shown until the lobby has drawn its first frames (scene.js adds .ready); if that takes too long, says so -->
+    <div id="loader" role="status" aria-live="polite">
+      <b>THREE</b><i></i>
+      <p>Still loading. The lobby needs a good connection the first time.</p>
+      <button type="button" onclick="location.reload()">Try again</button>
+    </div>
+    <script>
+      setTimeout(() => document.documentElement.classList.add("slow"), 12000);
+    </script>
+    <div id="app"></div>
+
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

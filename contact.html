@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Start a Project - Portfolio</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body class="contact-page">
+    <header class="hud">
+      <div class="hud-left">
+        <span class="rule"></span>
+        <span data-site-name>PRAGYA KOHLI</span>
+        <span class="live"><i></i>ONLINE</span>
+        <button id="audioToggle" class="chip" data-sfx>
+          &lt;))
+          <span data-audio-label>OFF</span>
+        </button>
+      </div>
+      <nav class="hud-right">
+        <a class="nav-btn" href="index.html#hero" data-sfx>[HOME]</a>
+        <a class="nav-btn" href="contact.html" data-sfx data-say="Connect with me.">[CONNECT]</a>
+        <a class="nav-btn" href="work.html" data-sfx>[CONCEPT WORK]</a>
+      </nav>
+    </header>
+
+    <main class="contact-stage">
+      <!-- left: ASCII banner + intro -->
+      <section class="contact-intro">
+        <pre class="banner" aria-label="Connect">
+  ____ ___  _   _ _   _ _____ ____ _____
+ / ___/ _ \| \ | | \ | | ____/ ___|_   _|
+| |  | | | |  \| |  \| |  _|| |     | |
+| |__| |_| | |\  | |\  | |__| |___  | |
+ \____\___/|_| \_|_| \_|_____\____| |_|</pre>
+        <h1 id="cHeading"></h1>
+        <p class="contact-sub" id="cSub"></p>
+        <pre class="contact-meta" id="cMeta"></pre>
+      </section>
+
+      <!-- right: the form, framed like a terminal window -->
+      <section class="term-win form-win">
+        <div class="term-bar"><span>+--[ <b>new_project.form</b> ]</span><i></i><span>[_][x]+</span></div>
+
+        <form id="contactForm" class="aform" novalidate>
+          <!-- spam trap: people never see or fill this; bots often do -->
+          <input class="trap" type="text" name="company" tabindex="-1" autocomplete="off" aria-hidden="true" />
+          <input type="hidden" name="source" value="portfolio" />
+
+          <!-- talk instead of typing: shown only in browsers that can listen (see js/voice.js) -->
+          <div class="vrow" id="voiceRow" hidden>
+            <button type="button" class="vbtn" id="voiceAll" data-sfx></button>
+            <span class="vhint" id="voiceHint" aria-live="polite"></span>
+          </div>
+
+          <!-- one box per question; during voice filling the one being asked is lit up -->
+          <label class="afield" data-check="name">
+            <span class="alabel"><i>01</i> YOUR NAME <em class="ok-tag"></em></span>
+            <span class="ainput"><b>&gt;</b><input name="name" type="text" autocomplete="name" required placeholder="e.g. Asha Rao" /></span>
+          </label>
+
+          <label class="afield" data-check="email">
+            <span class="alabel"><i>02</i> YOUR EMAIL <em class="ok-tag"></em></span>
+            <span class="ainput"><b>&gt;</b><input name="email" type="email" autocomplete="email" required placeholder="you@example.com" /></span>
+          </label>
+
+          <label class="afield">
+            <span class="alabel"><i>03</i> WHATSAPP OR PHONE <small>(optional)</small></span>
+            <span class="ainput"><b>&gt;</b><input name="whatsapp" type="tel" autocomplete="tel" placeholder="+91 98765 43210" /></span>
+          </label>
+
+          <fieldset class="afield">
+            <legend class="alabel"><i>04</i> <span id="cServiceLabel"></span></legend>
+            <div class="radios" id="cServices"></div>
+          </fieldset>
+
+          <label class="afield" data-check="message">
+            <span class="alabel"><i>05</i> ABOUT YOUR PROJECT <em class="ok-tag"></em><span class="count" id="cCount"></span></span>
+            <span class="ainput area"><b>&gt;</b><textarea name="message" rows="3" maxlength="1000" required placeholder="a few lines about what you want to build"></textarea></span>
+          </label>
+
+          <div class="asend-box" id="cSendBox">
+            <button type="submit" class="asend" id="cSend" data-sfx></button>
+          </div>
+
+          <!-- voice filling: this block moves into the box being asked (question, what was heard, SPEAKING / LISTENING) -->
+          <span class="vlive" id="voiceLive" hidden>
+            <b class="vask" id="voiceAsk"></b>
+            <span class="vheard" id="voiceHeard"></span>
+            <span class="vstate" id="voiceState" aria-live="polite"></span>
+          </span>
+
+          <!-- voice filling: stays at the bottom of the screen while the questions are asked -->
+          <div class="vbar" id="voicePanel" hidden>
+            <span class="vstep" id="voiceStep"></span>
+            <span class="vkeys">
+              <button type="button" data-voice="redo" data-sfx>[ REDO ]</button>
+              <button type="button" data-voice="skip" data-sfx>[ SKIP ]</button>
+              <button type="button" data-voice="stop" data-sfx>[ STOP ]</button>
+            </span>
+          </div>
+        </form>
+
+        <!-- shown after sending -->
+        <div class="sent-log" id="sentLog" hidden></div>
+
+        <div class="term-bar term-status"><span id="cStatus">STATUS: READY</span><i></i><span id="cBar"></span></div>
+      </section>
+    </main>
+
+    <script type="module" src="js/contact.js"></script>
+  </body>
+</html>

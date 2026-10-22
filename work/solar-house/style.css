@@ -1,0 +1,146 @@
+/* Solar House - blueprint: white line work and readouts on blueprint-blue drafting paper,
+   over a three.js day / night cycle. Hard edges, 1px rules, numbered sections, one amber accent. */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+  --paper: rgba(16, 58, 108, 0.72); /* panel: blueprint blue, slightly see-through */
+  --ink: #ffffff;
+  --dim: rgba(255, 255, 255, 0.62);
+  --rule: rgba(255, 255, 255, 0.85);
+  --orange: #ffd166; /* the one accent: amber */
+  --green: #ffffff; /* battery cells: filled white */
+}
+body[data-mode="night"] { --paper: rgba(6, 22, 46, 0.78); --rule: rgba(156, 198, 255, 0.8); --dim: rgba(156, 198, 255, 0.7); }
+html, body { height: 100%; }
+body { overflow: hidden; background: #081a33; font-family: var(--mono); color: var(--ink); font-size: 12px; letter-spacing: 0.04em; }
+button, input { font: inherit; color: inherit; }
+#scene { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; cursor: grab; }
+#scene:active { cursor: grabbing; }
+.panel, .title-block, .hint { backdrop-filter: blur(3px); color: var(--ink); }
+
+/* 3D labels: dimensions and lettered callouts (CSS2DRenderer) */
+.labels { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
+.tag { font-family: var(--mono); color: #fff; white-space: nowrap; letter-spacing: 0.08em; }
+.tag.dim { padding: 1px 6px; background: #1d5a9c; font-size: 11px; transition: background-color 1s; }
+.tag.callout { padding: 4px 8px; border: 1px solid #fff; background: rgba(16, 58, 108, 0.85); font-size: 10px; }
+.tag.callout b { display: inline-block; margin-right: 6px; padding: 0 4px; background: #fff; color: #1d5a9c; }
+body[data-mode="night"] .tag { color: #9cc6ff; }
+body[data-mode="night"] .tag.dim { background: #081a33; }
+body[data-mode="night"] .tag.callout { border-color: #9cc6ff; background: rgba(6, 22, 46, 0.85); }
+body[data-mode="night"] .tag.callout b { background: #9cc6ff; color: #081a33; }
+
+/* corner crop marks (they follow day / night so they stay visible) */
+.crop { position: fixed; z-index: 2; width: 22px; height: 22px; border: 0 solid #ffffff; pointer-events: none; transition: border-color 1s; }
+body[data-mode="night"] .crop { border-color: #9cc6ff; }
+.crop.tl { left: 14px; top: 14px; border-left-width: 1px; border-top-width: 1px; }
+.crop.tr { right: 14px; top: 14px; border-right-width: 1px; border-top-width: 1px; }
+.crop.bl { left: 14px; bottom: 14px; border-left-width: 1px; border-bottom-width: 1px; }
+.crop.br { right: 14px; bottom: 14px; border-right-width: 1px; border-bottom-width: 1px; }
+
+/* title block: a spec table, top left */
+.title-block { position: fixed; z-index: 2; left: 28px; top: 28px; width: 240px; background: var(--paper); border: 1px solid var(--rule); }
+.tb-row { display: flex; justify-content: space-between; padding: 6px 10px; border-bottom: 1px solid var(--rule); font-size: 11px; }
+.tb-row:last-child { border-bottom: 0; }
+.tb-row span { color: var(--dim); }
+.tb-row b { font-weight: 700; }
+
+/* tagline: plain text on the drawing, under the title block */
+.tagline { position: fixed; z-index: 2; left: 28px; top: 200px; max-width: 460px; font-family: var(--mono); font-size: 20px; font-weight: 700; line-height: 1.5; letter-spacing: 0.14em; text-transform: uppercase; color: #fff; pointer-events: none; text-shadow: 0 1px 12px rgba(8, 26, 51, 0.5); transition: color 1s; }
+body[data-mode="night"] .tagline { color: #cfe2ff; }
+
+/* control panel, right side */
+.panel { position: fixed; z-index: 2; right: 28px; top: 28px; width: 300px; max-height: calc(100vh - 56px); overflow-y: auto; background: var(--paper); border: 1px solid var(--rule); }
+.panel section { padding: 12px 14px 14px; border-bottom: 1px solid var(--rule); }
+.panel section:last-child { border-bottom: 0; }
+.panel h2 { display: flex; gap: 8px; margin-bottom: 8px; font-size: 10px; font-weight: 700; letter-spacing: 0.14em; }
+.panel h2 i { font-style: normal; padding: 0 4px; background: var(--ink); color: #12457c; }
+.row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0; padding: 0 !important; }
+.row-2 > div { padding: 12px 14px 14px; }
+.row-2 > div + div { border-left: 1px solid var(--rule); }
+
+.readout { display: flex; align-items: baseline; gap: 8px; }
+.readout b { font-size: 34px; font-weight: 500; letter-spacing: -0.01em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.readout span { color: var(--dim); font-size: 11px; letter-spacing: 0.12em; }
+.readout em { margin-left: auto; padding: 2px 6px; border: 1px solid var(--rule); font-style: normal; font-size: 10px; letter-spacing: 0.12em; }
+.readout.small b { font-size: 18px; }
+#phase { margin-left: auto; padding: 2px 6px; border: 1px solid var(--rule); color: var(--ink); }
+
+/* time slider: a plain track with a square thumb */
+#timeSlider { width: 100%; margin: 12px 0 2px; appearance: none; height: 18px; background: transparent; cursor: pointer; }
+#timeSlider::-webkit-slider-runnable-track { height: 2px; background: var(--ink); }
+#timeSlider::-moz-range-track { height: 2px; background: var(--ink); }
+#timeSlider::-webkit-slider-thumb { appearance: none; width: 12px; height: 18px; margin-top: -8px; background: var(--orange); border: 1px solid var(--orange); border-radius: 0; }
+#timeSlider::-moz-range-thumb { width: 12px; height: 18px; background: var(--orange); border: 1px solid var(--orange); border-radius: 0; }
+.ticks { display: flex; justify-content: space-between; color: var(--dim); font-size: 9px; }
+
+.btn-row { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 6px; margin-top: 10px; }
+.btn-row button { border: 1px solid var(--rule); background: transparent; border-radius: 0; cursor: pointer; }
+.btn-row button { padding: 8px 4px; font-size: 10px; font-weight: 700; letter-spacing: 0.1em; }
+.btn-row button:hover { background: var(--ink); color: #12457c; }
+#btnCycle[aria-pressed="true"], .modes button[aria-pressed="true"] { background: var(--orange); border-color: var(--orange); color: #12457c; }
+.btn-row.modes { grid-template-columns: repeat(3, 1fr); margin: 0 0 6px; }
+.auto-row { margin: 0 0 8px; font-size: 10px; letter-spacing: 0.1em; white-space: pre; }
+body[data-lights="off"] #lightsState { color: var(--dim); }
+
+/* generation meter */
+.meter { height: 10px; margin-top: 8px; border: 1px solid var(--rule); background: repeating-linear-gradient(90deg, transparent 0 9px, rgba(255, 255, 255, 0.18) 9px 10px); }
+.meter i { display: block; height: 100%; width: 0; background: var(--orange); transition: width 0.3s; }
+
+/* battery: ten cells */
+.cells { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; margin-top: 8px; }
+.cells i { height: 16px; border: 1px solid var(--rule); background: transparent; transition: background-color 0.3s; }
+.cells i.on { background: var(--green); }
+body[data-low="1"] .cells i.on { background: var(--orange); }
+
+.btn-row button:focus-visible, #timeSlider:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+
+#sys { font-size: 14px !important; }
+
+/* "rotation paused" note, top centre */
+.paused { position: fixed; z-index: 2; left: 50%; top: 28px; transform: translateX(-50%); padding: 8px 14px; border: 1px solid var(--orange); background: var(--paper); color: var(--ink); font-size: 11px; letter-spacing: 0.14em; backdrop-filter: blur(3px); pointer-events: none; }
+.paused b { display: inline-block; min-width: 1.4em; margin-left: 4px; padding: 0 4px; background: var(--orange); color: #12457c; text-align: center; }
+.paused[hidden] { display: none; }
+
+/* key hints, bottom left */
+.hint { position: fixed; z-index: 2; left: 28px; bottom: 26px; padding: 6px 10px; background: var(--paper); border: 1px solid var(--rule); font-size: 10px; letter-spacing: 0.1em; pointer-events: none; }
+
+/* phones: a compact control sheet along the bottom, time on top and three readouts side by side */
+@media (max-width: 760px) {
+  .crop { display: none; }
+  .title-block { left: 12px; top: 12px; width: auto; }
+  .title-block { display: none; } /* specs: desktop only */
+  .tagline { left: 12px; top: 16px; max-width: 80vw; font-size: 13px; letter-spacing: 0.12em; }
+  .tb-row { gap: 14px; padding: 5px 8px; font-size: 9px; }
+  .paused { top: 12px; left: auto; right: 12px; transform: none; padding: 5px 8px; font-size: 9px; }
+
+  .panel { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; max-height: none; overflow: visible; display: grid; grid-template-columns: repeat(3, 1fr); }
+  .panel section { padding: 8px 10px 10px; border-bottom: 0; }
+  .panel section:first-child { grid-column: 1 / -1; border-bottom: 1px solid var(--rule); }
+  .panel section + section:not(:nth-child(2)) { border-left: 1px solid var(--rule); }
+  .panel .row-2 { grid-column: 1 / -1; display: grid; border-top: 1px solid var(--rule); border-left: 0 !important; }
+  .row-2 > div { padding: 6px 10px 8px; }
+  .panel h2 { margin-bottom: 4px; font-size: 8px; letter-spacing: 0.1em; }
+  .panel h2 i { padding: 0 3px; }
+  .readout { gap: 5px; flex-wrap: wrap; }
+  .readout b { font-size: 20px; }
+  .readout span { font-size: 9px; }
+  .readout em { margin-left: 0; font-size: 8px; padding: 1px 4px; }
+  .readout.small b { font-size: 12px; }
+  .panel section:first-child .readout b { font-size: 24px; }
+  #timeSlider { margin: 4px 0 0; }
+  .btn-row { margin-top: 6px; }
+  .btn-row button { padding: 9px 2px; font-size: 9px; }
+  .meter { height: 8px; margin-top: 6px; }
+  .cells { gap: 2px; margin-top: 6px; }
+  .cells i { height: 10px; }
+  .btn-row.modes { margin: 2px 0 4px; gap: 3px; }
+  .auto-row { font-size: 8px; white-space: normal; margin-bottom: 4px; }
+  .hint { display: none; }
+  /* smaller labels in the drawing */
+  .tag.dim { font-size: 9px; padding: 0 4px; }
+  .tag.callout { font-size: 8px; padding: 2px 5px; letter-spacing: 0.04em; }
+  .tag.callout b { margin-right: 4px; padding: 0 3px; }
+}
+
+/* preview (index.html?preview): just the house, for a small card */
+body[data-preview] :is(.panel, .title-block, .tagline, .hint, .crop, .labels, .paused) { display: none; }

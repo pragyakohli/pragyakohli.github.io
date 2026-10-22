@@ -1,0 +1,41 @@
+/* Crowd: a hero over a flat cartoon crowd on white, mostly greys with a few people in bright colour (index.html, script.js) */
+:root {
+  --bg: #ffffff; /* the street, until the canvas draws */
+  --ink: #161616; /* the heading: the same black as the outlines */
+  --sub: #555555; /* the subheading: a soft grey */
+  --coral: #f2471f; /* the brand: her red jacket and the button */
+  --head: "Archivo", "Arial Narrow", sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--head); -webkit-font-smoothing: antialiased; }
+
+/* the crowd fills the screen behind everything */
+#crowd { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* the words, in the open sky above the crowd */
+.hero { position: relative; z-index: 1; padding: clamp(28px, 9vh, 120px) 16px 0; text-align: center; }
+.hero h1 {
+  font-weight: 800; font-variation-settings: "wdth" 70; text-transform: uppercase;
+  font-size: clamp(40px, min(7.5vw, 11.5vh), 128px); /* short screens get smaller words, so the crowd fits below */ line-height: 0.9; letter-spacing: -0.01em;
+}
+.sub { margin: clamp(12px, 2.2vh, 24px) auto 0; max-width: 30em; font-size: clamp(17px, 1.5vw, 21px); line-height: 1.45; color: var(--sub); }
+
+/* the button: a clean, solid coral button (the brand colour) with a soft shadow; on hover it deepens a touch
+   and lifts slightly */
+.cta {
+  display: inline-flex; align-items: center; gap: 10px; margin-top: clamp(16px, 3.2vh, 34px);
+  padding: 15px 28px; border-radius: 10px; background: var(--coral); color: #fff;
+  font-weight: 600; font-size: 17px; letter-spacing: 0.01em; text-decoration: none;
+  box-shadow: 0 1px 2px rgba(27, 42, 68, 0.12), 0 8px 20px -8px rgba(255, 90, 60, 0.55);
+  transition: background 0.2s, transform 0.2s, box-shadow 0.2s;
+}
+.cta:hover { background: #dc3a14; transform: translateY(-1px); box-shadow: 0 1px 2px rgba(27, 42, 68, 0.12), 0 12px 24px -8px rgba(255, 90, 60, 0.6); }
+.cta:active { transform: translateY(0); }
+.cta:focus-visible { outline: 3px solid var(--coral); outline-offset: 5px; }
+
+/* index.html?sheet: the illustration sheet scrolls like a normal page, without the hero */
+.sheet, .sheet body { height: auto; overflow: auto; background: #ffffff; }
+.sheet .hero { display: none; }
+
+/* ?preview (the small card on the work page): just the crowd */
+[data-preview] .hero { display: none; }

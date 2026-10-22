@@ -1,0 +1,701 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Solar House - Blueprint</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="style.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body data-mode="day" data-lights="off">
+    <!-- index.html?preview shows only the house, with no panels or labels (used for the small card on the work page) -->
+    <script>
+      if (new URLSearchParams(location.search).has("preview")) document.body.dataset.preview = "";
+    </script>
+    <canvas id="scene"></canvas>
+
+    <!-- corner crop marks -->
+    <i class="crop tl"></i><i class="crop tr"></i><i class="crop bl"></i><i class="crop br"></i>
+
+    <!-- tagline: free-standing text, no box -->
+    <h1 class="tagline">A house that runs<br />on its own sunshine.</h1>
+
+    <!-- title block -->
+    <header class="title-block">
+      <div class="tb-row"><span>UNIT</span><b>SH-01</b></div>
+      <div class="tb-row"><span>ARRAY</span><b>14 x 525 W</b></div>
+      <div class="tb-row"><span>STORAGE</span><b>13.5 kWh</b></div>
+      <div class="tb-row"><span>DWG NO.</span><b>SH-01-A</b></div>
+      <div class="tb-row"><span>SCALE</span><b>1 : 100</b></div>
+    </header>
+
+    <!-- control panel -->
+    <aside class="panel">
+      <section>
+        <h2><i>01</i> TIME OF DAY</h2>
+        <div class="readout"><b id="clock">10:00</b><span id="phase">DAY</span></div>
+        <input id="timeSlider" type="range" min="0" max="24" step="0.05" value="10" aria-label="Time of day" />
+        <div class="ticks"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
+        <div class="btn-row">
+          <button id="btnDay" type="button">DAY</button>
+          <button id="btnNight" type="button">NIGHT</button>
+          <button id="btnCycle" type="button" aria-pressed="true">CYCLE: RUN</button>
+        </div>
+      </section>
+      <section>
+        <h2><i>02</i> GENERATION</h2>
+        <div class="readout"><b id="gen">0.0</b><span>kW</span></div>
+        <div class="meter"><i id="genBar"></i></div>
+      </section>
+      <section>
+        <h2><i>03</i> BATTERY</h2>
+        <div class="readout"><b id="batt">58</b><span>%</span><em id="battState">IDLE</em></div>
+        <div class="cells" id="cells"></div>
+      </section>
+      <section>
+        <h2><i>04</i> HOME // LIGHTS</h2>
+        <div class="btn-row modes" role="group" aria-label="Lights">
+          <button type="button" data-lights="auto" aria-pressed="true">AUTO</button>
+          <button type="button" data-lights="on" aria-pressed="false">ON</button>
+          <button type="button" data-lights="off" aria-pressed="false">OFF</button>
+        </div>
+        <div class="auto-row" id="lightsState">LIGHTS OFF</div>
+        <div class="readout small"><b id="load">0.0</b><span>kW USED</span></div>
+      </section>
+      <section class="row-2">
+        <div><h2><i>05</i> GRID</h2><div class="readout small"><b id="grid">0.0</b><span id="gridDir">kW</span></div></div>
+        <div><h2><i>06</i> POWERED BY</h2><div class="readout small"><b id="sys">SOLAR</b></div></div>
+      </section>
+    </aside>
+
+    <!-- shown while the turning is paused -->
+    <div class="paused" id="paused" hidden>ROTATION PAUSED &middot; RESUMES IN <b id="pausedCount">3</b></div>
+
+    <footer class="hint">DRAG: ORBIT &nbsp;/&nbsp; SCROLL: ZOOM &nbsp;/&nbsp; T: DAY-NIGHT &nbsp;/&nbsp; L: LIGHTS AUTO-ON-OFF &nbsp;/&nbsp; SPACE: CYCLE</footer>
+
+    <!-- The scene code is inline (not a separate file) so the page also works when opened straight
+         from the folder: browsers block local module files, but allow this. Needs internet for three.js. -->
+    <script type="module">
+      import * as THREE from "three";
+      import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+      import { CSS2DRenderer, CSS2DObject } from "three/addons/renderers/CSS2DRenderer.js";
+
+      // ---------------------------------------------------------------- setup
+      const canvas = document.getElementById("scene");
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+      const scene = new THREE.Scene();
+      const DAY_SKY = new THREE.Color(0xc9d3d8), NIGHT_SKY = new THREE.Color(0x0c1016), DUSK_SKY = new THREE.Color(0xd9a77f);
+      scene.background = DAY_SKY.clone();
+      scene.fog = new THREE.Fog(DAY_SKY.clone(), 45, 120);
+
+      const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 400);
+      camera.position.set(15, 8, 17);
+      const controls = new OrbitControls(camera, canvas);
+      controls.target.set(0, 2.2, 0);
+      controls.enableDamping = true;
+      controls.minDistance = 11;
+      controls.maxDistance = 34;
+      controls.maxPolarAngle = 1.42; // never below the ground
+      controls.autoRotate = true;
+      controls.autoRotateSpeed = 1.6; // about one full turn every 40 seconds
+      controls.enablePan = false;
+
+      const mat = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, ...extra });
+      const add = (geo, material, x, y, z, parent = scene) => {
+        const m = new THREE.Mesh(geo, material);
+        m.position.set(x, y, z);
+        m.castShadow = m.receiveShadow = true;
+        parent.add(m);
+        return m;
+      };
+
+      // ---------------------------------------------------------------- lights
+      const hemi = new THREE.HemisphereLight(0xdff1ff, 0x5b7a45, 1.1);
+      scene.add(hemi);
+      const sun = new THREE.DirectionalLight(0xfff1d6, 3.2);
+      sun.castShadow = true;
+      sun.shadow.mapSize.set(2048, 2048);
+      Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 80 });
+      sun.shadow.bias = -0.0005;
+      scene.add(sun, sun.target);
+      const moon = new THREE.DirectionalLight(0x9db4ff, 0);
+      moon.position.set(-14, 16, 10);
+      scene.add(moon);
+
+      // visible sun and moon in the sky
+      const sunBall = new THREE.Mesh(new THREE.SphereGeometry(3.2, 32, 16), new THREE.MeshBasicMaterial({ color: 0xffe08a, fog: false }));
+      const moonBall = new THREE.Mesh(new THREE.SphereGeometry(2.2, 32, 16), new THREE.MeshBasicMaterial({ color: 0xf2ecd6, fog: false }));
+      scene.add(sunBall, moonBall);
+
+      // stars
+      const starPos = [];
+      for (let i = 0; i < 1600; i++) {
+        const v = new THREE.Vector3().randomDirection();
+        if (v.y < 0.05) v.y = Math.abs(v.y) + 0.05; // keep them above the horizon
+        starPos.push(...v.normalize().multiplyScalar(160).toArray());
+      }
+      const starGeo = new THREE.BufferGeometry();
+      starGeo.setAttribute("position", new THREE.Float32BufferAttribute(starPos, 3));
+      const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.55, transparent: true, opacity: 0, fog: false }));
+      scene.add(stars);
+
+      // ---------------------------------------------------------------- ground + garden
+      const ground = new THREE.Mesh(new THREE.CircleGeometry(90, 64), mat(0x8c9670));
+      ground.rotation.x = -Math.PI / 2;
+      ground.receiveShadow = true;
+      scene.add(ground);
+      const path = add(new THREE.BoxGeometry(1.6, 0.04, 7), mat(0xb7b5ae), 0, 0.02, 6);
+      path.castShadow = false;
+
+      const leaf = mat(0x56653f, { flatShading: true }), bark = mat(0x4d4238);
+      const treeAt = (x, z, s = 1) => {
+        add(new THREE.CylinderGeometry(0.18 * s, 0.24 * s, 1.4 * s, 7), bark, x, 0.7 * s, z);
+        add(new THREE.ConeGeometry(1.3 * s, 2.6 * s, 7), leaf, x, 2.4 * s, z);
+        add(new THREE.ConeGeometry(1.0 * s, 2.0 * s, 7), leaf, x, 3.4 * s, z);
+      };
+      [[-9, -4, 1.2], [-11, 3, 0.9], [9.5, -6, 1.3], [12, 1, 0.8], [-6, -10, 1], [5, -11, 1.1], [-14, -8, 1.4], [15, -9, 1]].forEach((t) => treeAt(...t));
+      // a few bushes along the front
+      const bush = mat(0x66734a, { flatShading: true });
+      [[-2.2, 3.3], [2.2, 3.3], [-3.6, 3.1], [3.6, 3.1]].forEach(([x, z]) => add(new THREE.IcosahedronGeometry(0.55, 0), bush, x, 0.45, z));
+
+      // ---------------------------------------------------------------- the house (front faces +z)
+      const W = 6, D = 5, H = 3, RISE = 1.8, OVER = 0.35;
+      const wall = mat(0xc9c6bf), trim = mat(0xe8e6e1), roofMat = mat(0x3a3c3f, { roughness: 0.6, metalness: 0.2 });
+      const house = new THREE.Group();
+      scene.add(house);
+      add(new THREE.BoxGeometry(W, H, D), wall, 0, H / 2, 0, house);
+      add(new THREE.BoxGeometry(W + 0.3, 0.3, D + 0.3), mat(0x8f8c86), 0, 0.15, 0, house); // plinth
+
+      // gable ends (the triangles under the roof)
+      const tri = new THREE.Shape([new THREE.Vector2(-D / 2, 0), new THREE.Vector2(D / 2, 0), new THREE.Vector2(0, RISE)]);
+      [-1, 1].forEach((side) => {
+        const g = new THREE.Mesh(new THREE.ShapeGeometry(tri), new THREE.MeshStandardMaterial({ color: 0xc9c6bf, roughness: 0.85, side: THREE.DoubleSide }));
+        g.rotation.y = Math.PI / 2;
+        g.position.set((side * W) / 2, H, 0);
+        g.castShadow = g.receiveShadow = true;
+        house.add(g);
+      });
+
+      // roof: two slopes meeting at a ridge that runs left-right
+      const angle = Math.atan2(RISE, D / 2);
+      const slopeLen = Math.hypot(RISE, D / 2) + OVER;
+      const slope = (dir) => {
+        const s = add(new THREE.BoxGeometry(W + 0.7, 0.16, slopeLen), roofMat, 0, H + RISE / 2, (dir * D) / 4, house);
+        s.rotation.x = dir * angle;
+        s.position.z += dir * (OVER / 2) * Math.cos(angle);
+        s.position.y -= (OVER / 2) * Math.sin(angle);
+        return s;
+      };
+      const frontRoof = slope(1);
+      const backRoof = slope(-1);
+      add(new THREE.BoxGeometry(W + 0.75, 0.2, 0.3), roofMat, 0, H + RISE + 0.02, 0, house); // ridge cap
+      add(new THREE.BoxGeometry(0.7, 1.6, 0.7), mat(0x6f6d68), -1.8, H + RISE - 0.1, -1.0, house); // flue
+
+      // solar panels on the front (sun-facing) slope, as children of it so they lie flat on it
+      const cellTex = (() => {
+        const c = document.createElement("canvas");
+        c.width = c.height = 256;
+        const g = c.getContext("2d");
+        g.fillStyle = "#13294b";
+        g.fillRect(0, 0, 256, 256);
+        g.strokeStyle = "#5d7fb0";
+        g.lineWidth = 3;
+        for (let i = 0; i <= 6; i++) {
+          g.beginPath(); g.moveTo((i * 256) / 6, 0); g.lineTo((i * 256) / 6, 256); g.stroke();
+          g.beginPath(); g.moveTo(0, (i * 256) / 6); g.lineTo(256, (i * 256) / 6); g.stroke();
+        }
+        const t = new THREE.CanvasTexture(c);
+        t.colorSpace = THREE.SRGBColorSpace;
+        t.anisotropy = 4;
+        return t;
+      })();
+      const panelMat = new THREE.MeshStandardMaterial({ map: cellTex, metalness: 0.55, roughness: 0.22, emissive: 0x335577, emissiveIntensity: 0 });
+      const frameMat = mat(0xc9ced4, { metalness: 0.6, roughness: 0.4 });
+      const panels = [];
+      for (let col = 0; col < 4; col++)
+        for (let row = 0; row < 2; row++) {
+          const x = -2.25 + col * 1.5, z = -0.75 + row * 1.5;
+          add(new THREE.BoxGeometry(1.4, 0.06, 1.4), frameMat, x, 0.11, z, frontRoof);
+          panels.push(add(new THREE.BoxGeometry(1.3, 0.07, 1.3), panelMat, x, 0.13, z, frontRoof));
+        }
+      // back slope: 6 more panels, in three columns that leave room for the chimney
+      for (const x of [-0.6, 0.85, 2.3])
+        for (const z of [-0.75, 0.75]) {
+          add(new THREE.BoxGeometry(1.4, 0.06, 1.4), frameMat, x, 0.11, z, backRoof);
+          panels.push(add(new THREE.BoxGeometry(1.3, 0.07, 1.3), panelMat, x, 0.13, z, backRoof));
+        }
+
+      // door, windows (they glow when the lights are on), porch
+      add(new THREE.BoxGeometry(1.1, 2.1, 0.12), mat(0xe2531e), 0, 1.05 + 0.3, D / 2 + 0.03, house); // safety-orange door
+      add(new THREE.SphereGeometry(0.06, 12, 8), mat(0xd8b45a, { metalness: 0.8, roughness: 0.3 }), 0.38, 1.3, D / 2 + 0.12, house);
+      const glass = new THREE.MeshStandardMaterial({ color: 0x8fb3c7, roughness: 0.15, metalness: 0.2, emissive: 0xffa53a, emissiveIntensity: 0 });
+      const WARM = new THREE.Color(0xffd08a);
+      const windowAt = (x, y, z, ry = 0) => {
+        const g = new THREE.Group();
+        g.position.set(x, y, z);
+        g.rotation.y = ry;
+        add(new THREE.BoxGeometry(1.3, 1.1, 0.1), trim, 0, 0, 0, g);
+        add(new THREE.BoxGeometry(1.1, 0.9, 0.12), glass, 0, 0, 0.01, g);
+        add(new THREE.BoxGeometry(0.06, 0.9, 0.14), trim, 0, 0, 0.01, g);
+        add(new THREE.BoxGeometry(1.1, 0.06, 0.14), trim, 0, 0, 0.01, g);
+        house.add(g);
+      };
+      windowAt(-1.9, 1.75, D / 2 + 0.03);
+      windowAt(1.9, 1.75, D / 2 + 0.03);
+      windowAt(W / 2 + 0.03, 1.75, 0.9, Math.PI / 2);
+      windowAt(W / 2 + 0.03, 1.75, -1.1, Math.PI / 2);
+      windowAt(-W / 2 - 0.03, 1.75, 0, -Math.PI / 2);
+      // back (-z): a door with two steps, and two windows that light up like the front ones
+      windowAt(-1.9, 1.75, -D / 2 - 0.03, Math.PI);
+      windowAt(1.9, 1.75, -D / 2 - 0.03, Math.PI);
+      add(new THREE.BoxGeometry(1.0, 2.0, 0.12), mat(0x7a7a7a), 0, 1.3, -D / 2 - 0.03, house); // back door
+      add(new THREE.BoxGeometry(1.6, 0.15, 0.5), mat(0x9a9a9a), 0, 0.22, -D / 2 - 0.3, house); // upper step
+      add(new THREE.BoxGeometry(1.9, 0.15, 0.5), mat(0x9a9a9a), 0, 0.07, -D / 2 - 0.75, house); // lower step
+      add(new THREE.BoxGeometry(1.8, 0.1, 0.9), roofMat, 0, 2.75, D / 2 + 0.45, house); // porch canopy
+      const porchBulb = add(new THREE.SphereGeometry(0.12, 16, 8), new THREE.MeshStandardMaterial({ color: 0xfff2cc, emissive: 0xffd48a, emissiveIntensity: 0 }), 0.85, 2.35, D / 2 + 0.14, house);
+      porchBulb.castShadow = false;
+
+      // the lights the house gives off at night
+      const porchLight = new THREE.PointLight(0xffc97a, 0, 9, 1.6);
+      porchLight.position.set(0.85, 2.3, D / 2 + 0.5);
+      const roomGlow = new THREE.PointLight(0xffc56a, 0, 10, 1.6);
+      roomGlow.position.set(0, 1.6, D / 2 + 1.4);
+      const sideGlow = new THREE.PointLight(0xffc56a, 0, 8, 1.6);
+      sideGlow.position.set(W / 2 + 1.3, 1.6, 0);
+      scene.add(porchLight, roomGlow, sideGlow);
+
+      // battery on the side wall, with a charge light
+      add(new THREE.BoxGeometry(0.5, 1.2, 0.9), mat(0xdfe2e4, { roughness: 0.5 }), W / 2 + 0.28, 0.9, 1.7);
+      const ledMat = new THREE.MeshBasicMaterial({ color: 0x3ad16b });
+      add(new THREE.BoxGeometry(0.04, 0.5, 0.08), ledMat, W / 2 + 0.55, 0.95, 1.7);
+
+      // EV charger on the left wall, with a driveway and a small car plugged in
+      const CX = -W / 2 - 2.7; // the car's centre line
+      add(new THREE.BoxGeometry(3, 0.04, 9), mat(0xb7b5ae), CX, 0.02, 1.2).castShadow = false; // driveway
+      add(new THREE.BoxGeometry(0.22, 0.7, 0.45), mat(0xdfe2e4), -W / 2 - 0.12, 1.25, 1.4); // charger box
+      const evLedMat = new THREE.MeshBasicMaterial({ color: 0x3ad16b });
+      add(new THREE.BoxGeometry(0.04, 0.3, 0.06), evLedMat, -W / 2 - 0.24, 1.35, 1.4);
+      const car = new THREE.Group();
+      car.position.set(CX, 0, 1.4);
+      scene.add(car);
+      add(new THREE.BoxGeometry(1.8, 0.6, 3.9), mat(0x9aa3ab), 0, 0.62, 0, car); // body
+      add(new THREE.BoxGeometry(1.55, 0.55, 2.0), mat(0x9aa3ab), 0, 1.2, -0.25, car); // cabin
+      add(new THREE.BoxGeometry(1.4, 0.4, 0.06), mat(0x5f7a8c), 0, 1.2, 0.77, car); // windscreen (doesn't light up)
+      [[-0.92, 1.25], [0.92, 1.25], [-0.92, -1.25], [0.92, -1.25]].forEach(([x, z]) => {
+        const w = add(new THREE.CylinderGeometry(0.36, 0.36, 0.3, 14), mat(0x2a2a2a), x, 0.36, z, car);
+        w.rotation.z = Math.PI / 2;
+      });
+      // charging cable: wall box down to the car's port (on its right flank)
+      const cableCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-W / 2 - 0.2, 1.05, 1.4), new THREE.Vector3(-W / 2 - 0.5, 0.3, 1.5),
+        new THREE.Vector3(CX + 1.3, 0.25, 1.7), new THREE.Vector3(CX + 0.92, 0.75, 1.9),
+      ]);
+      scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(cableCurve.getPoints(40)), new THREE.LineBasicMaterial({ color: 0x222222 })));
+
+      // ---------------------------------------------------------------- energy flow
+      // glowing dots: by day from the panels down to the battery; at night (lights on) from the battery into the house
+      const toBattery = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(2.4, H + 0.9, 1.2), new THREE.Vector3(3.3, H + 0.1, 1.5), new THREE.Vector3(W / 2 + 0.15, 2.2, 1.7), new THREE.Vector3(W / 2 + 0.3, 1.5, 1.7),
+      ]);
+      const toHouse = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(W / 2 + 0.3, 1.5, 1.7), new THREE.Vector3(W / 2 + 0.15, 1.8, 2.3), new THREE.Vector3(2.2, 1.9, D / 2 + 0.2), new THREE.Vector3(0.6, 1.7, D / 2 + 0.2),
+      ]);
+      const DOTS = 16;
+      const dotMat = new THREE.MeshBasicMaterial({ color: 0xffd34d, transparent: true, opacity: 0 });
+      const evDotMat = new THREE.MeshBasicMaterial({ color: 0x7ee3a2, transparent: true, opacity: 0 });
+      const evDots = Array.from({ length: 6 }, () => {
+        const m = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 6), evDotMat);
+        scene.add(m);
+        return m;
+      });
+      const dots = Array.from({ length: DOTS }, () => {
+        const m = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 6), dotMat);
+        scene.add(m);
+        return m;
+      });
+
+      // ---------------------------------------------------------------- blueprint drawing
+      // Everything above is modelled normally; this pass turns it into a technical drawing:
+      // flat blueprint-blue fills (they hide the lines behind them) with white edge lines on top.
+      renderer.shadowMap.enabled = false;
+      renderer.toneMapping = THREE.NoToneMapping;
+      const BP = {
+        bgDay: new THREE.Color(0x1d5a9c), bgNight: new THREE.Color(0x081a33),
+        fillDay: new THREE.Color(0x2263a8), fillNight: new THREE.Color(0x0b2244),
+        lineDay: new THREE.Color(0xffffff), lineNight: new THREE.Color(0x9cc6ff),
+        lit: new THREE.Color(0xffdf8a), // windows and porch light when the lights are on
+      };
+      const fillMat = new THREE.MeshBasicMaterial({ color: BP.fillDay.clone(), polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+      const litMat = new THREE.MeshBasicMaterial({ color: BP.fillDay.clone(), polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+      const lineMat = new THREE.LineBasicMaterial({ color: 0xffffff });
+      const faintMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.16 });
+      const skip = new Set([sunBall, moonBall, ground, ...dots, ...evDots]);
+      const drawn = [];
+      scene.traverse((o) => o.isMesh && !skip.has(o) && drawn.push(o));
+      drawn.forEach((m) => {
+        if (m.material === ledMat) return; // the battery light keeps its own colour
+        m.material = m.material === glass || m === porchBulb ? litMat : fillMat;
+        m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry, 25), lineMat));
+      });
+      // cell lines on each solar panel
+      const cellLines = [];
+      for (let i = 1; i < 6; i++) {
+        const v = -0.65 + (i * 1.3) / 6;
+        cellLines.push(v, 0.04, -0.65, v, 0.04, 0.65, -0.65, 0.04, v, 0.65, 0.04, v);
+      }
+      const cellGeo = new THREE.BufferGeometry();
+      cellGeo.setAttribute("position", new THREE.Float32BufferAttribute(cellLines, 3));
+      // the panels keep real colour: deep solar blue cells with light cell lines
+      const PANEL = { day: new THREE.Color(0x0a1a40), shine: new THREE.Color(0x1b3f8c), night: new THREE.Color(0x050f24) };
+      const panelFill = new THREE.MeshBasicMaterial({ color: PANEL.day.clone(), polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+      const cellMat = new THREE.LineBasicMaterial({ color: 0x7fb2ff, transparent: true, opacity: 0.8 });
+      panels.forEach((pnl) => {
+        pnl.material = panelFill;
+        pnl.add(new THREE.LineSegments(cellGeo, cellMat));
+      });
+
+      // the ground: plain blueprint fill
+      ground.material = fillMat;
+
+      // a soft pool of light on the ground in front, when the lights are on at night
+      const poolTex = (() => {
+        const c = document.createElement("canvas");
+        c.width = c.height = 128;
+        const g = c.getContext("2d");
+        const r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+        r.addColorStop(0, "rgba(255,200,90,0.5)");
+        r.addColorStop(1, "rgba(255,200,90,0)");
+        g.fillStyle = r;
+        g.fillRect(0, 0, 128, 128);
+        return new THREE.CanvasTexture(c);
+      })();
+      const pool = new THREE.Mesh(new THREE.PlaneGeometry(12, 9), new THREE.MeshBasicMaterial({ map: poolTex, transparent: true, opacity: 0, depthWrite: false }));
+      pool.rotation.x = -Math.PI / 2;
+      pool.position.set(0.8, 0.03, D / 2 + 2);
+      const backPool = pool.clone();
+      backPool.position.set(0, 0.03, -D / 2 - 2.2);
+      scene.add(pool, backPool);
+
+      // sun and moon drawn as line symbols (they always face the camera)
+      const ring = (r, n = 48) => new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(Array.from({ length: n }, (_, i) => new THREE.Vector2(Math.cos((i / n) * Math.PI * 2) * r, Math.sin((i / n) * Math.PI * 2) * r))), lineMat);
+      sunBall.material = moonBall.material = new THREE.MeshBasicMaterial({ visible: false });
+      sunBall.add(ring(3.2));
+      const rays = [];
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        rays.push(Math.cos(a) * 4.2, Math.sin(a) * 4.2, 0, Math.cos(a) * 6, Math.sin(a) * 6, 0);
+      }
+      const rayGeo = new THREE.BufferGeometry();
+      rayGeo.setAttribute("position", new THREE.Float32BufferAttribute(rays, 3));
+      sunBall.add(new THREE.LineSegments(rayGeo, lineMat));
+      moonBall.add(ring(2.2));
+      const crescent = ring(1.9);
+      crescent.position.set(0.8, 0.4, 0);
+      moonBall.add(crescent);
+
+      // ---------------------------------------------------------------- dimensions + callouts
+      const labels = new CSS2DRenderer();
+      labels.domElement.className = "labels";
+      document.body.appendChild(labels.domElement);
+      const label = (html, cls = "") => {
+        const el = document.createElement("div");
+        el.className = `tag ${cls}`;
+        el.innerHTML = html;
+        return new CSS2DObject(el);
+      };
+      const lines = (pts) => {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
+        const l = new THREE.LineSegments(g, lineMat);
+        scene.add(l);
+        return l;
+      };
+      // width along the front, with extension lines and end ticks
+      const dz = D / 2 + 1.7, t = 0.18;
+      const wLines = lines([
+        -W / 2, 0.05, dz, W / 2, 0.05, dz,
+        -W / 2, 0.05, D / 2 + 0.3, -W / 2, 0.05, dz + 0.3, W / 2, 0.05, D / 2 + 0.3, W / 2, 0.05, dz + 0.3,
+        -W / 2 - t, 0.05, dz + t, -W / 2 + t, 0.05, dz - t, W / 2 - t, 0.05, dz + t, W / 2 + t, 0.05, dz - t,
+      ]);
+      // every label (and its lines) shows only when the part it describes faces the camera
+      const facing = []; // { at, n, items }
+      const facingMe = (at, n, ...items) => facing.push({ at: new THREE.Vector3(...at), n: new THREE.Vector3(...n).normalize(), items });
+      const wLabel = label("6 000", "dim");
+      wLabel.position.set(0, 0.05, dz);
+      scene.add(wLabel);
+      facingMe([0, 0, D / 2], [0, 0.4, 1], wLabel, wLines);
+      // height at the back right corner, ground to ridge
+      const hx = W / 2 + 1.4, hz = -D / 2, top = H + RISE;
+      const hLines = lines([
+        hx, 0, hz, hx, top, hz,
+        W / 2 + 0.3, 0, hz, hx + 0.3, 0, hz, W / 2 + 0.3, top, hz, hx + 0.3, top, hz,
+        hx - t, -t, hz, hx + t, t, hz, hx - t, top - t, hz, hx + t, top + t, hz,
+      ]);
+      const hLabel = label("4 800", "dim");
+      hLabel.position.set(hx, top / 2, hz);
+      scene.add(hLabel);
+      facingMe([W / 2, top / 2, -D / 2], [1, 0, -0.6], hLabel, hLines);
+      // callouts: a leader line from the part to its label
+      const callout = (from, to, html, n) => {
+        const l = lines([...from, ...to]);
+        const c = label(html, "callout");
+        c.position.set(...to);
+        scene.add(c);
+        facingMe(from, n, l, c);
+        return c;
+      };
+      callout([1.5, H + 1.15, 1.05], [3.6, H + RISE + 2.2, 2.4], "<b>A</b> PV ARRAY &middot; 14 x 525 W", [0, Math.cos(angle), Math.sin(angle)]);
+      callout([W / 2 + 0.55, 1.3, 1.7], [W / 2 + 3, 3.2, 3.2], "<b>B</b> BATTERY &middot; 13.5 kWh", [1, 0, 0.3]);
+      const evCallout = callout([-W / 2 - 0.25, 1.5, 1.4], [CX - 1.2, 3.8, 3.4], "", [-1, 0.2, 0.3]);
+
+      // ---------------------------------------------------------------- state + ui
+      // Time runs 0-24 h. The sun rises at 06:00, is highest at 12:00 and sets at 18:00.
+      let hour = 10;
+      let running = true; // the day / night cycle plays by itself
+      let goTo = null; // hour the clock is travelling to after DAY / NIGHT is pressed
+      const HOURS_PER_SEC = 0.5; // a whole day in 48 seconds
+      let lightsOn = false, lightLevel = 0;
+      let battery = 58; // %
+      let evCharge = 40, evFullAt = -1; // the car's battery %
+      const toCam = new THREE.Vector3();
+      const body = document.body;
+      const $ = (id) => document.getElementById(id);
+      const slider = $("timeSlider");
+      $("cells").innerHTML = "<i></i>".repeat(10);
+      const cells = [...$("cells").children];
+
+      const GEN_PEAK = 6.1; // kW at noon: 8 sun-facing panels + 6 on the back slope (which get less sun)
+
+      // Lights: AUTO switches them on at dusk and off at dawn; ON / OFF override it.
+      let lightsMode = "auto";
+      const modeBtns = [...document.querySelectorAll("button[data-lights]")]; // buttons only: <body> has data-lights too
+      function setLightsMode(m) {
+        lightsMode = m;
+        modeBtns.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lights === m)));
+      }
+      modeBtns.forEach((b) => b.addEventListener("click", () => setLightsMode(b.dataset.lights)));
+      function setRunning(r) {
+        running = r;
+        $("btnCycle").setAttribute("aria-pressed", String(r));
+        $("btnCycle").textContent = r ? "CYCLE: RUN" : "CYCLE: HOLD";
+      }
+      $("btnDay").addEventListener("click", () => (goTo = 12));
+      $("btnNight").addEventListener("click", () => (goTo = 0));
+      $("btnCycle").addEventListener("click", () => setRunning(!running));
+      slider.addEventListener("input", () => {
+        hour = +slider.value % 24;
+        goTo = null;
+        setRunning(false); // scrubbing holds the clock where you leave it
+      });
+      addEventListener("keydown", (e) => {
+        if (e.target.closest?.("button, input") && (e.key === "Enter" || e.key === " ")) return;
+        const k = e.key.toLowerCase();
+        if (k === "t") goTo = hour >= 6 && hour < 18 ? 0 : 12;
+        if (k === "l") setLightsMode({ auto: "on", on: "off", off: "auto" }[lightsMode]);
+        if (k === " ") {
+          e.preventDefault();
+          setRunning(!running);
+        }
+      });
+      // The house turns slowly by itself. It pauses while you drag (so it doesn't fight your mouse)
+      // and carries on 3 s after you let go; a note on screen counts down meanwhile.
+      const RESUME_S = 3;
+      const pausedEl = $("paused"), countEl = $("pausedCount");
+      let resumeTimer = null;
+      controls.addEventListener("start", () => {
+        clearInterval(resumeTimer);
+        controls.autoRotate = false;
+        countEl.textContent = RESUME_S;
+        pausedEl.hidden = false;
+      });
+      controls.addEventListener("end", () => {
+        clearInterval(resumeTimer);
+        let left = RESUME_S;
+        countEl.textContent = left;
+        resumeTimer = setInterval(() => {
+          left -= 1;
+          countEl.textContent = left;
+          if (left > 0) return;
+          clearInterval(resumeTimer);
+          controls.autoRotate = true;
+          pausedEl.hidden = true;
+        }, 1000);
+      });
+
+      // Fit the house to the screen. On tall (phone) screens the camera pulls back, and the picture is
+      // nudged up so the house sits in the free space above the control panel at the bottom.
+      const BASE_DIST = camera.position.distanceTo(controls.target);
+      const camDir = new THREE.Vector3();
+      function resize() {
+        const w = innerWidth, h = innerHeight, aspect = w / h;
+        renderer.setSize(w, h, false);
+        labels.setSize(w, h);
+        camera.aspect = aspect;
+        const fit = aspect < 1 ? Math.min(2.3, 0.95 / aspect) : 1;
+        controls.minDistance = 11 * Math.min(fit, 1.6);
+        controls.maxDistance = 34 * fit;
+        camDir.copy(camera.position).sub(controls.target).normalize();
+        camera.position.copy(controls.target).addScaledVector(camDir, BASE_DIST * fit);
+        const sheet = w <= 760 ? document.querySelector(".panel").offsetHeight + 12 : 0;
+        if (sheet) camera.setViewOffset(w, h, 0, sheet / 2, w, h);
+        else camera.clearViewOffset();
+        camera.updateProjectionMatrix();
+      }
+      addEventListener("resize", resize);
+      resize();
+
+      // ---------------------------------------------------------------- loop
+      const clock = new THREE.Clock();
+      const ahead = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+      const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+      const pad = (n) => String(n).padStart(2, "0");
+      let uiAt = 0;
+      renderer.setAnimationLoop(() => {
+        const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+
+        // clock: travel forward to a DAY / NIGHT target, otherwise run (or hold)
+        if (goTo !== null) {
+          const left = (goTo - hour + 24) % 24;
+          const step = Math.min(left, 9 * dt);
+          hour = (hour + step) % 24;
+          if (left - step < 0.01) goTo = null;
+        } else if (running) hour = (hour + HOURS_PER_SEC * dt) % 24;
+
+        // sun along its arc; height drives everything else
+        const a = ((hour - 6) / 12) * Math.PI; // 0 at sunrise, PI at sunset
+        const height = Math.sin(a); // above 0 = sun up
+        const day = smooth(-0.12, 0.2, height); // 0 = night, 1 = day, soft through dusk
+        const night = 1 - day;
+        const dusk = Math.max(0, 1 - Math.abs(height) / 0.28) * 0.75; // warm glow near sunrise / sunset
+        lightsOn = lightsMode === "on" || (lightsMode === "auto" && height < 0.22); // AUTO: on from dusk to dawn
+        body.dataset.lights = lightsOn ? "on" : "off";
+        lightLevel += ((lightsOn ? 1 : 0) - lightLevel) * Math.min(1, dt * 6);
+
+        sun.position.set(Math.cos(a) * 26, Math.sin(a) * 24, 14);
+        sun.intensity = 3.2 * day;
+        sun.color.setHex(0xfff1d6).lerp(DUSK_SKY, dusk);
+        sunBall.position.copy(sun.position).normalize().multiplyScalar(110);
+        sunBall.visible = height > -0.08;
+        sunBall.lookAt(camera.position);
+        moonBall.lookAt(camera.position);
+        scene.background.copy(BP.bgDay).lerp(BP.bgNight, night);
+        fillMat.color.copy(BP.fillDay).lerp(BP.fillNight, night);
+        lineMat.color.copy(BP.lineDay).lerp(BP.lineNight, night);
+        faintMat.color.copy(lineMat.color);
+        scene.fog.color.copy(scene.background);
+        moon.intensity = 0.5 * night;
+        // the moon stays in the sky ahead of the camera and rises as night falls
+        camera.getWorldDirection(ahead);
+        ahead.y = 0;
+        ahead.normalize().applyAxisAngle(UP, 0.2);
+        moonBall.position.copy(camera.position).addScaledVector(ahead, 90);
+        moonBall.position.y = camera.position.y - 6 + 9 * night;
+        moonBall.visible = night > 0.02;
+        hemi.intensity = 0.15 + 0.9 * day;
+        hemi.color.setHex(0xe6eef2).lerp(new THREE.Color(0x3a4458), night);
+        stars.material.opacity = night * 0.85;
+        // panels: a slow sheen in the sun, dark at night
+        panelFill.color.copy(PANEL.day).lerp(PANEL.shine, day * (0.15 + 0.15 * Math.sin(t * 1.5))).lerp(PANEL.night, night);
+
+        // house lights (stronger at night, when they matter)
+        const glow = lightLevel * (0.35 + 0.65 * night);
+        litMat.color.copy(fillMat.color).lerp(BP.lit, lightLevel); // windows fill with warm light
+        pool.material.opacity = lightLevel * (0.3 + 0.7 * night); // shared with the back pool
+        glass.color.setHex(0x8fb3c7).lerp(WARM, lightLevel);
+        porchBulb.material.emissiveIntensity = 3 * lightLevel;
+        porchLight.intensity = 6 * glow;
+        roomGlow.intensity = 7 * glow;
+        sideGlow.intensity = 4 * glow;
+
+        // energy, shared out automatically (like a real inverter, nobody switches anything):
+        // solar feeds the home first; surplus charges the battery, then exports to the grid.
+        // When solar isn't enough, the battery covers the gap, then the grid.
+        const generation = GEN_PEAK * Math.max(0, height); // kW, peaks at noon
+        const evOn = evCharge < 100 && (generation > 2.2 || battery > 25); // the car only charges from sun or a healthy battery
+        const load = 0.6 + (lightsOn ? 0.9 : 0) + (evOn ? 1.5 : 0); // kW: appliances + lights + car
+        const net = generation - load;
+        const toBatt = net > 0 && battery < 100 ? Math.min(net, 5) : 0;
+        const fromBatt = net < 0 && battery > 0 ? Math.min(-net, 5) : 0;
+        const gridKW = net > 0 ? net - toBatt : -(-net - fromBatt); // + export, - import
+        battery = Math.min(100, Math.max(0, battery + dt * 1.2 * (toBatt - fromBatt)));
+        ledMat.color.setHex(battery > 50 ? 0x3ad16b : battery > 15 ? 0xf2b33d : 0xe5484d);
+
+        // the car charges from the sun by day, or from the battery at night if there's enough left
+        const evCharging = evOn;
+        if (evCharging) evCharge = Math.min(100, evCharge + dt * 1.2);
+        if (evCharge >= 100) {
+          if (evFullAt < 0) evFullAt = t;
+          if (t - evFullAt > 20) {
+            evCharge = 35; // 20 s after it's full, "someone drives off and comes back", so it keeps charging
+            evFullAt = -1;
+          }
+        }
+        evLedMat.color.setHex(evCharging ? 0x3ad16b : evCharge >= 100 ? 0x9cc6ff : 0xf2b33d);
+        evDotMat.opacity = evCharging ? 1 : 0;
+        evDots.forEach((d, i) => {
+          d.visible = evCharging;
+          if (d.visible) cableCurve.getPoint((t * 0.5 + i / evDots.length) % 1, d.position);
+        });
+
+        // labels only when their part faces the camera
+        facing.forEach(({ at, n, items }) => {
+          const show = n.dot(toCam.copy(camera.position).sub(at)) > 0;
+          items.forEach((it) => (it.visible = show));
+        });
+
+        // energy dots: panels -> battery while generating; battery -> house while the battery supplies it
+        const charging = generation > 0.6, using = fromBatt > 0.05 && !charging;
+        dotMat.opacity = charging ? Math.min(1, generation / 2) : using ? 1 : 0;
+        dotMat.color.setHex(charging ? 0xffd34d : 0xff8a3d);
+        const curve = charging ? toBattery : toHouse;
+        dots.forEach((d, i) => {
+          d.visible = dotMat.opacity > 0.02;
+          if (d.visible) curve.getPoint((t * 0.35 + i / DOTS) % 1, d.position);
+        });
+
+        // panel readouts, a few times a second
+        if (t - uiAt > 0.1) {
+          uiAt = t;
+          body.dataset.mode = day > 0.5 ? "day" : "night";
+          const h = Math.floor(hour), m = Math.floor((hour - h) * 60);
+          $("clock").textContent = `${pad(h)}:${pad(m)}`;
+          $("phase").textContent = height > 0.28 ? "DAY" : height > -0.12 ? (hour < 12 ? "DAWN" : "DUSK") : "NIGHT";
+          if (document.activeElement !== slider) slider.value = hour;
+          $("gen").textContent = generation.toFixed(1);
+          $("genBar").style.width = `${(generation / GEN_PEAK) * 100}%`;
+          $("batt").textContent = Math.round(battery);
+          $("battState").textContent = toBatt > 0.05 ? "CHARGING" : fromBatt > 0.05 ? "DISCHARGING" : battery >= 100 ? "FULL" : battery <= 0 ? "EMPTY" : "IDLE";
+          cells.forEach((c, i) => c.classList.toggle("on", battery > i * 10 + 0.5));
+          body.dataset.low = battery <= 15 ? "1" : "0";
+          $("load").textContent = load.toFixed(1);
+          $("lightsState").textContent = lightsMode === "auto" ? (lightsOn ? "LIGHTS ON  // AUTO, DUSK TO DAWN" : "LIGHTS OFF // AUTO, DAYLIGHT") : `LIGHTS ${lightsMode.toUpperCase()} // MANUAL`;
+          evCallout.element.innerHTML = `<b>D</b> EV CHARGER &middot; 1.5 kW &middot; CAR ${Math.round(evCharge)}% ${evCharging ? "CHARGING" : evCharge >= 100 ? "FULL" : "WAITING"}`;
+          $("grid").textContent = Math.abs(gridKW).toFixed(1);
+          $("gridDir").textContent = gridKW > 0.05 ? "kW EXPORT" : gridKW < -0.05 ? "kW IMPORT" : "kW IDLE";
+          const src = [generation > 0.05 && "SOLAR", fromBatt > 0.05 && "BATTERY", gridKW < -0.05 && "GRID"].filter(Boolean);
+          $("sys").textContent = src.join(" + ") || "SOLAR";
+        }
+
+        controls.update();
+        renderer.render(scene, camera);
+        labels.render(scene, camera);
+      });
+    </script>
+  </body>
+</html>

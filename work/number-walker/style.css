@@ -1,0 +1,72 @@
+/* Number walker: a fintech hero, words on the left, the digit commuter (num.png) on the right (index.html, script.js) */
+:root {
+  --bg: #fdfdfd; /* the same white as num.png */
+  --ink: #0b0b0c; /* the picture's ink */
+  --sub: #5a5a5c;
+  --lime: #b026ff; /* neon purple (was lime): a few digits, the button */
+  --line: #d9d9d2;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: var(--bg); color: var(--ink); font-family: "Manrope", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+
+/* the first screen (the picture, drawn on a canvas, behind the words) stays pinned while the services slide up over it */
+.stage { position: sticky; top: 0; height: 100vh; height: 100svh; }
+#walker { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* the words: on the left, in the middle of the height (phones and tablets upright: centred at the top, the picture
+   under them) */
+.hero { position: relative; z-index: 1; height: 100%; display: flex; align-items: center; padding: 0 0 0 clamp(16px, 6vw, 110px); }
+.copy { width: min(38vw, 34rem); }
+.hero h1 {
+  font-weight: 800;
+  font-size: clamp(34px, min(4.4vw, 9vh), 84px); line-height: 0.98; letter-spacing: -0.04em; text-wrap: balance;
+}
+.sub { margin: clamp(12px, 2vh, 22px) 0 0; max-width: 32em; text-wrap: balance; font-size: clamp(16px, 1.3vw, 19px); line-height: 1.5; color: var(--sub); }
+.ctas { display: flex; flex-wrap: wrap; gap: 12px; margin-top: clamp(16px, 3vh, 32px); }
+.btn {
+  display: inline-flex; align-items: center; padding: 14px 24px; border-radius: 10px; background: var(--lime); color: var(--ink);
+  font-weight: 600; font-size: 16px; text-decoration: none; border: 1.5px solid var(--ink); transition: transform 0.2s, background 0.2s;
+}
+.btn:hover { transform: translateY(-1px); background: #9a0ff0; }
+.btn:not(.ghost) { color: #fff; } /* white reads better than ink on the purple */
+.btn.ghost { background: transparent; }
+.btn.ghost:hover { background: rgba(18, 18, 18, 0.05); }
+.btn:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+@media (max-width: 899px) {
+  .hero { display: block; padding: clamp(24px, 7vh, 88px) 16px 0; text-align: center; }
+  .copy { width: auto; max-width: 40rem; margin: 0 auto; }
+  .sub { margin-left: auto; margin-right: auto; }
+  .ctas { justify-content: center; }
+}
+
+/* the services: a sheet that slides up over the first screen, holding three cards, each a shape made of digits in
+   motion with just the service's name */
+.sheet {
+  position: relative; z-index: 2; min-height: 100vh; min-height: 100svh; display: flex; align-items: center;
+  background: var(--bg); border-top: 1.5px solid var(--ink); border-radius: 28px 28px 0 0;
+}
+.services {
+  width: 100%; max-width: 1560px; margin: 0 auto; padding: clamp(40px, 8vh, 96px) clamp(16px, 4vw, 64px);
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(16px, 2vw, 32px);
+}
+.card { border: 1.5px solid var(--ink); border-radius: 20px; background: var(--bg); overflow: hidden; }
+.card canvas { display: block; width: 100%; aspect-ratio: 1; }
+.card h2 {
+  padding: clamp(16px, 1.6vw, 24px) clamp(20px, 2vw, 30px); border-top: 1.5px solid var(--ink);
+  font-weight: 800; font-size: clamp(24px, 2.2vw, 34px); line-height: 1.1; letter-spacing: -0.03em;
+}
+/* phones and tablets upright: one card under another */
+@media (max-width: 899px) {
+  .services { grid-template-columns: 1fr; max-width: 520px; }
+}
+
+/* ?preview (the small card on the work page): just the picture, one screen */
+[data-preview] .hero, [data-preview] .sheet { display: none; }
+[data-preview], [data-preview] body { height: 100%; overflow: hidden; }
+
+/* phones: smaller buttons side by side, so the character keeps its room */
+@media (max-width: 640px) {
+  .btn { padding: 12px 18px; font-size: 15px; }
+}
+@media (prefers-reduced-motion: reduce) { .btn { transition: none; } }

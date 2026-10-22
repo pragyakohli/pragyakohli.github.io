@@ -1,0 +1,121 @@
+/* Image Cube: a split hero with a blue-marble Rubik's cube that floats, tumbles and keeps solving itself; scrolling
+   breaks it into floating background cubes for the next section (index.html, script.js) */
+:root {
+  --paper: #fff;
+  --ink: #0b1f3a; /* navy: the headings and the buttons */
+  --ink-2: #3f5577; /* lighter navy: the subheadings */
+  --head: "Archivo", "Arial Narrow", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { color: var(--ink); font-family: var(--mono); -webkit-font-smoothing: antialiased; }
+/* a soft studio backdrop, lightest behind the cube */
+body {
+  background:
+    radial-gradient(ellipse 40% 55% at 70% 48%, #ffffff 0%, rgba(255, 255, 255, 0) 70%),
+    linear-gradient(180deg, #edf0f4 0%, #e2e6ec 100%) fixed;
+}
+
+/* ---------- one pinned stage for both sections; the page scrolls 2.5 screens through it ---------- */
+.scroller { position: relative; height: 250vh; height: 250dvh; }
+/* it stays hidden until the fonts have loaded (script.js adds .ready), so the words never jump */
+.stage { position: sticky; top: 0; height: 100vh; height: 100dvh; overflow: hidden; visibility: hidden; }
+.ready .stage { visibility: visible; }
+
+/* ---------- the cube, over the whole screen; script.js places it and its pieces ---------- */
+.scene { --size: min(22vw, 34vh, 340px); position: absolute; inset: 0; z-index: 0; /* its own layer, under the words */ display: grid; place-items: center; perspective: 1600px; pointer-events: none; }
+.cube {
+  --s: calc(var(--size) / 3); /* one block */
+  --h: calc(var(--s) / 2);
+  position: relative; width: var(--size); height: var(--size);
+  transform-style: preserve-3d;
+}
+/* one of the 26 blocks; script.js moves and turns it with a matrix */
+.cubie { position: absolute; left: 50%; top: 50%; width: var(--s); height: var(--s); margin: calc(var(--s) / -2); transform-style: preserve-3d; }
+/* every side of every block: black plastic with softly rounded corners (they fade a little as background, --dim) */
+.face { position: absolute; inset: 0; background: #0d0f12; border-radius: 10%; opacity: var(--dim, 1); }
+/* the sticker on an outer side: rounded, a ninth of that side's marble, with a glossy top light */
+.sticker {
+  position: absolute; inset: 5%; border-radius: 14%; overflow: hidden;
+  background-size: 300% 300%; background-repeat: no-repeat;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+.sticker::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit;
+  background: linear-gradient(140deg, rgba(255, 255, 255, 0.28), transparent 35%, transparent 70%, rgba(0, 0, 0, 0.25));
+}
+/* the cube's shadow on the floor; script.js moves it under the cube, and fades it as the cube breaks up */
+.shadow {
+  position: absolute; left: 50%; top: 50%; width: calc(var(--size) * 1.3); height: calc(var(--size) * 0.22); margin: calc(var(--size) * -0.11) 0 0 calc(var(--size) * -0.65);
+  border-radius: 50%; background: radial-gradient(ellipse, rgba(10, 20, 35, 0.55), rgba(10, 20, 35, 0.18) 45%, transparent 72%); filter: blur(8px);
+}
+
+/* ---------- 1. split hero: words on the left half, the cube's place on the right half ---------- */
+/* both halves sit in one centred frame (max 1280px) so the words and the cube stay close and balanced */
+.hero {
+  position: absolute; inset: 0; z-index: 1; max-width: 1280px; margin: 0 auto;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 4vw; padding: 0 5vw;
+}
+.slot { height: 100%; } /* empty: marks where the cube sits */
+
+/* heading, then subheading, then button: big and heavy, then calm and lighter, then a clear gap before the button */
+.copy { display: grid; justify-items: start; }
+.copy h1, .next h2 {
+  font-family: var(--head); font-weight: 800; font-variation-settings: "wdth" 70; text-transform: uppercase;
+  font-size: clamp(44px, 5.4vw, 92px); line-height: 0.9; letter-spacing: -0.01em; color: var(--ink); white-space: nowrap;
+}
+.sub {
+  margin-top: clamp(18px, 2.2vw, 28px); max-width: 26em;
+  font-family: var(--head); font-weight: 400; font-size: clamp(18px, 1.6vw, 23px); line-height: 1.45; color: var(--ink-2);
+}
+/* the button: a navy capsule with a thin gold rim and a gold arrow (the gold of the marble veins);
+   on hover the rim glows and the arrow slides */
+.cta {
+  --gold: #e3b45a;
+  margin-top: clamp(28px, 3.4vw, 44px); display: inline-flex; align-items: center; gap: 12px;
+  padding: 15px 18px 15px 28px; border-radius: 999px; border: 1.5px solid var(--gold);
+  background: linear-gradient(180deg, #13305a, var(--ink)); color: #fff;
+  font-family: var(--head); font-weight: 600; font-size: 17px; letter-spacing: 0.01em; text-decoration: none;
+  box-shadow: 0 10px 24px -10px rgba(11, 31, 58, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  transition: transform 0.25s, box-shadow 0.25s;
+}
+.cta span {
+  display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
+  background: var(--gold); color: var(--ink); font-weight: 700; transition: transform 0.25s;
+}
+.cta:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 0 4px rgba(227, 180, 90, 0.22), 0 0 22px rgba(227, 180, 90, 0.45), 0 16px 30px -12px rgba(11, 31, 58, 0.6);
+}
+.cta:hover span { transform: translateX(4px); }
+.cta:active { transform: translateY(0); }
+.cta:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
+
+/* ---------- 2. the next section, centred over the scattered cubes; script.js fades it in ---------- */
+.next {
+  position: absolute; inset: 0; z-index: 1; display: grid; place-content: center; justify-items: center; text-align: center; padding: 0 16px;
+  opacity: 0; pointer-events: none;
+}
+.next.on { pointer-events: auto; }
+.next .sub { max-width: 30em; }
+/* a soft light pool behind its words, so they read over the cubes */
+.next::before { content: ""; position: absolute; inset: 18% 12%; z-index: -1; background: radial-gradient(ellipse, rgba(240, 243, 247, 0.92) 30%, rgba(240, 243, 247, 0) 70%); }
+
+/* ---------- ?preview (the small card on the work page): just the cube ---------- */
+[data-preview] .scroller { height: 100vh; }
+[data-preview] .scene { --size: 36vmin; }
+[data-preview] .hero, [data-preview] .next { display: none; }
+[data-preview] body { background: radial-gradient(ellipse 60% 55% at 50% 45%, #fff 0%, transparent 70%), linear-gradient(180deg, #edf0f4 0%, #e2e6ec 100%); }
+[data-preview], [data-preview] body { overflow: hidden; }
+
+/* ---------- phones: the cube on top, the words under it ---------- */
+@media (max-width: 760px) {
+  .hero { grid-template-columns: 1fr; grid-template-rows: 1fr auto; gap: 0; padding: 0 16px 32px; }
+  .slot { order: -1; } /* the cube comes first, on top */
+  .scene { --size: min(52vw, 26vh); }
+  .copy h1, .next h2 { font-size: clamp(40px, 12vw, 64px); }
+  .sub { margin-top: 14px; font-size: 17px; }
+  .cta { margin-top: 24px; font-size: 16px; padding: 13px 14px 13px 24px; }
+  .next::before { inset: 20% 0; }
+  body { background: radial-gradient(ellipse 70% 40% at 50% 28%, #fff 0%, transparent 70%), linear-gradient(180deg, #edf0f4 0%, #e2e6ec 100%) fixed; }
+}
