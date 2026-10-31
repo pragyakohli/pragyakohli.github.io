@@ -21,26 +21,29 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 // camera poses: where it stands and what it looks at
 export const SECTIONS = {
   intro: { pos: [0.4, 3.6, 25], look: [0.6, 3.4, -5] }, // the entrance: far back, before stepping in
-  lobby: { pos: [0, 2.3, 11], look: [0.6, 2.7, -5] },
+  lobby: { pos: [0.2, 1.5, 12], look: [0.2, 4.25, -5] }, // the desk along the bottom, the tall wall above
   // one per product screen: the part of the lobby it belongs to, kept to the right of the words
   checkin: { pos: [-1.4, 2.2, 7.2], look: [-2.2, 2.4, -4] }, // the desk
   requests: { pos: [2.6, 2.4, 5], look: [4.6, 2.8, -6] }, // the cart and the concierge corner
   rooms: { pos: [1.2, 3.2, 9], look: [5.5, 5.5, -10] }, // up toward the floors of rooms
   housekeeping: { pos: [2.6, 2.3, 9.5], look: [6.6, 2.3, -2.5] },
   tasks: { pos: [-1.6, 2.2, 8], look: [-4.2, 1.4, -1] }, // the lounge
+  book: { pos: [0.3, 3.5, -1.6], look: [0.3, 4.1, -8] }, // the end: right up into the light over the desk
 };
 // upright screens (phones, tablets held upright): the words sit at the top and the card at the bottom, so each pose
 // looks straight at its part of the lobby, which then shows in the band between them
 const PORTRAIT = {
   intro: { pos: [0.4, 3.8, 30], look: [0.4, 3.2, -5] },
-  lobby: { pos: [0.4, 2.6, 15], look: [0.4, 2.8, -6] },
+  lobby: { pos: [0.3, 1.8, 14], look: [0.3, 0.72, -6] },
   checkin: { pos: [0.2, 2.3, 4.5], look: [0.2, 1.7, -6.4] }, // the desk
   requests: { pos: [2.6, 2.1, 2.5], look: [4.4, 1.3, -4.5] }, // the luggage cart
   rooms: { pos: [3.4, 2.2, 1.5], look: [9.5, 8, -16] }, // up at the balconies
   housekeeping: { pos: [4.2, 2.2, 3.5], look: [8, 2.2, -4.5] }, // the tree and the column by the floors
   tasks: { pos: [-3.6, 1.9, 5.5], look: [-8.4, 0.9, -2] }, // the lounge
+  book: { pos: [0.3, 3.5, -1.6], look: [0.3, 4.1, -8] },
 };
-export const ORDER = ["intro", "lobby", "checkin", "requests", "rooms", "housekeeping", "tasks"];
+// the page's path: arriving from the tunnel (intro -> lobby), the product screens (the camera holds still), the end
+export const ORDER = ["intro", "lobby", "book"];
 // where each panel sits in the lobby view: [x, y] as fractions of the screen, and how far into the room
 const PANEL_SPOTS = {
   checkin: [0.445, 0.4, 11],
@@ -50,7 +53,7 @@ const PANEL_SPOTS = {
   housekeeping: [0.85, 0.8, 7.5],
 };
 
-const WARM = 0xffb46e;
+const WARM = 0xb08cff; // the lobby's light: violet (the pendants and lamps stay gold, the one warm touch)
 const rand = (a, b) => a + Math.random() * (b - a);
 
 export function createLobby(canvas, { preview = false } = {}) {
@@ -63,13 +66,13 @@ export function createLobby(canvas, { preview = false } = {}) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.78;
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x140d08);
-  scene.fog = new THREE.Fog(0x1c130c, 20, 60);
+  scene.background = new THREE.Color(0x0e0816);
+  scene.fog = new THREE.Fog(0x150d22, 20, 60);
   scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
   scene.environmentIntensity = 0.15; // a soft sheen on polished things, not daylight
   const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 200);
 
-  scene.add(new THREE.HemisphereLight(0xffd2a0, 0x2a1a10, 0.3));
+  scene.add(new THREE.HemisphereLight(0xd6c8ff, 0x1a1028, 0.3));
   const point = (x, y, z, i, d) => {
     const l = new THREE.PointLight(WARM, i, d, 1.6);
     l.position.set(x, y, z);
@@ -126,7 +129,7 @@ export function createLobby(canvas, { preview = false } = {}) {
     }
     g.globalAlpha = 1;
     if (tiles) {
-      g.strokeStyle = "rgba(40,28,18,0.35)";
+      g.strokeStyle = "rgba(28,18,44,0.35)";
       g.lineWidth = 3;
       for (let i = 0; i <= tiles; i++) {
         const p = (i / tiles) * 1024;
@@ -155,7 +158,7 @@ export function createLobby(canvas, { preview = false } = {}) {
     for (let r = 0; r < 4; r++) {
       for (let k = 0; k < 18; k++) {
         if (Math.random() < 0.3) continue;
-        g.fillStyle = `rgba(255,${(170 + Math.random() * 50) | 0},110,${rand(0.35, 0.9)})`;
+        g.fillStyle = `rgba(${(180 + Math.random() * 40) | 0},160,255,${rand(0.35, 0.9)})`;
         g.fillRect(k * 57 + 10, r * 128 + 30, 36, 60);
       }
     }
@@ -169,9 +172,9 @@ export function createLobby(canvas, { preview = false } = {}) {
     c.height = 256;
     const g = c.getContext("2d");
     const gr = g.createLinearGradient(0, 256, 0, 0);
-    gr.addColorStop(0, "rgba(255,190,120,0.9)");
-    gr.addColorStop(0.35, "rgba(255,170,100,0.35)");
-    gr.addColorStop(1, "rgba(255,160,90,0)");
+    gr.addColorStop(0, "rgba(200,175,255,0.9)");
+    gr.addColorStop(0.35, "rgba(180,150,255,0.35)");
+    gr.addColorStop(1, "rgba(170,140,255,0)");
     g.fillStyle = gr;
     g.fillRect(0, 0, 64, 256);
     const side = g.createLinearGradient(0, 0, 64, 0);
@@ -185,12 +188,12 @@ export function createLobby(canvas, { preview = false } = {}) {
     t.colorSpace = THREE.SRGBColorSpace;
     return t;
   }
-  const marbleWarm = marbleTex("#b3a08a", "#5e4a3a");
-  const floorTex = marbleTex("#9c8a74", "#4a3a2c", 4);
+  const marbleWarm = marbleTex("#a99dbf", "#4e3f68");
+  const floorTex = marbleTex("#8e83a6", "#3c2f56", 4);
   floorTex.repeat.set(10, 10);
   const marble = std(0xffffff, { map: marbleWarm, roughness: 0.22 });
-  const wood = std(0x6b4326, { roughness: 0.55 });
-  const darkWood = std(0x2a1a10, { roughness: 0.6 });
+  const wood = std(0x4a3470, { roughness: 0.55 });
+  const darkWood = std(0x1c1428, { roughness: 0.6 });
   const brass = std(0xc9a063, { metalness: 1, roughness: 0.3 });
 
   // ---------------------------------------------------------------- floor: marble over a mirror
@@ -206,13 +209,13 @@ export function createLobby(canvas, { preview = false } = {}) {
   }
 
   // ---------------------------------------------------------------- the slat wall behind the desk
-  add(new THREE.BoxGeometry(34, 18, 0.3), std(0x1d130c), 0, 9, -9.2);
+  add(new THREE.BoxGeometry(34, 18, 0.3), std(0x140c20), 0, 9, -9.2);
   {
-    const n = 38, slat = new THREE.InstancedMesh(new THREE.BoxGeometry(0.14, 7.2, 0.18), wood, n), m = new THREE.Matrix4();
-    for (let i = 0; i < n; i++) slat.setMatrixAt(i, m.makeTranslation(-6.5 + i * 0.35, 3.6, -8.95));
+    const n = 38, slat = new THREE.InstancedMesh(new THREE.BoxGeometry(0.14, 11, 0.18), wood, n), m = new THREE.Matrix4();
+    for (let i = 0; i < n; i++) slat.setMatrixAt(i, m.makeTranslation(-6.5 + i * 0.35, 5.5, -8.95));
     scene.add(slat);
-    for (let i = 0; i < 7; i++) add(new THREE.BoxGeometry(0.035, 7.2, 0.02), glow(WARM, 2.2), -6.33 + i * 2.1, 3.6, -9.04);
-    add(new THREE.BoxGeometry(13.4, 0.05, 0.05), glow(WARM, 3.5), 0, 7.25, -8.85); // cove at the top
+    for (let i = 0; i < 7; i++) add(new THREE.BoxGeometry(0.035, 11, 0.02), glow(WARM, 2.2), -6.33 + i * 2.1, 5.5, -9.04);
+    add(new THREE.BoxGeometry(13.4, 0.05, 0.05), glow(WARM, 3.5), 0, 11.05, -8.85); // cove at the top
     add(new THREE.BoxGeometry(13.4, 0.04, 0.05), glow(WARM, 2.5), 0, 0.05, -8.85);
   }
 
@@ -227,6 +230,7 @@ export function createLobby(canvas, { preview = false } = {}) {
 
   // ---------------------------------------------------------------- the reception desk: a marble arc ringed with light
   const DESK = new THREE.Vector3(0.2, 0, -6.4); // centre of its curve (the desk bulges toward the camera)
+  const deskFrom = scene.children.length;
   {
     const R0 = 3.2, R1 = 3.9, A0 = Math.PI * 1.18, A1 = Math.PI * 1.82; // arc facing the camera
     const shape = new THREE.Shape();
@@ -237,7 +241,7 @@ export function createLobby(canvas, { preview = false } = {}) {
     add(g, marble, DESK.x, 0, DESK.z);
     const top = new THREE.ExtrudeGeometry(shape, { depth: 0.06, bevelEnabled: false, curveSegments: 48 });
     top.rotateX(-Math.PI / 2);
-    add(top, std(0x2a1d14, { roughness: 0.25 }), DESK.x, 1.15, DESK.z).scale.set(1.02, 1, 1.02);
+    add(top, std(0x221836, { roughness: 0.25 }), DESK.x, 1.15, DESK.z).scale.set(1.02, 1, 1.02);
     // light strips along the base and under the top
     for (const [y, k] of [[0.06, 3.2], [1.1, 2.2]]) {
       const t = new THREE.TorusGeometry(R1 + 0.03, 0.025, 6, 96, A1 - A0);
@@ -255,11 +259,15 @@ export function createLobby(canvas, { preview = false } = {}) {
     add(new THREE.CylinderGeometry(0.03, 0.06, 0.32, 12), brass, ax, 1.37, az);
     add(new THREE.CylinderGeometry(0.11, 0.15, 0.2, 20, 1, true), glow(0xffd29a, 2.2), ax, 1.6, az);
   }
+  for (const m of scene.children.slice(deskFrom)) {
+    m.position.sub(DESK).multiplyScalar(1.3).add(DESK);
+    m.scale.multiplyScalar(1.3);
+  }
   // pendants over the desk
   for (let i = 0; i < 5; i++) {
-    const x = DESK.x - 2.4 + i * 1.2, z = DESK.z + 2.6 - Math.abs(i - 2) * 0.35;
-    add(new THREE.SphereGeometry(0.11, 16, 12), glow(0xffd29a, 3), x, 4.3, z);
-    add(new THREE.CylinderGeometry(0.004, 0.004, 5, 4), std(0x111111), x, 6.8, z);
+    const x = DESK.x - 3 + i * 1.5, z = DESK.z + 3.2 - Math.abs(i - 2) * 0.35;
+    add(new THREE.SphereGeometry(0.11, 16, 12), glow(0xffd29a, 3), x, 4.8, z);
+    add(new THREE.CylinderGeometry(0.004, 0.004, 11.2, 4), std(0x111111), x, 10.4, z);
   }
 
   // ---------------------------------------------------------------- the atrium: curved balconies with light lines
@@ -267,14 +275,14 @@ export function createLobby(canvas, { preview = false } = {}) {
     const C = new THREE.Vector3(9.5, 0, -17), R = 8.2, A0 = Math.PI * 0.95, A1 = Math.PI * 1.7, arc = A1 - A0;
     // the curved wall of rooms behind
     const wall = new THREE.CylinderGeometry(R - 0.9, R - 0.9, 16, 72, 1, true, A0 + Math.PI / 2, arc);
-    add(wall, std(0x24170e, { emissive: 0xffffff, emissiveMap: windowsTex(), emissiveIntensity: 0.9 }), C.x, 8, C.z);
+    add(wall, std(0x1a1028, { emissive: 0xffffff, emissiveMap: windowsTex(), emissiveIntensity: 0.9 }), C.x, 8, C.z);
     for (const y of [3.6, 6.8, 10, 13.2]) {
       const shape = new THREE.Shape();
       shape.absarc(0, 0, R, A0, A1, false);
       shape.absarc(0, 0, R - 0.9, A1, A0, true);
       const slab = new THREE.ExtrudeGeometry(shape, { depth: 0.4, bevelEnabled: false, curveSegments: 64 });
       slab.rotateX(-Math.PI / 2);
-      add(slab, std(0xd9cfc2, { roughness: 0.4 }), C.x, y, C.z);
+      add(slab, std(0xcfc6e0, { roughness: 0.4 }), C.x, y, C.z);
       // a light line under the slab edge and a thinner one along the rail
       for (const [dy, r, k] of [[0.02, R + 0.02, 3.2], [1.05, R - 0.05, 1.6]]) {
         const t = new THREE.TorusGeometry(r, dy > 0.5 ? 0.012 : 0.03, 6, 140, arc);
@@ -284,14 +292,14 @@ export function createLobby(canvas, { preview = false } = {}) {
       }
       // glass rail
       const glass = new THREE.CylinderGeometry(R - 0.05, R - 0.05, 1, 72, 1, true, A0 + Math.PI / 2, arc);
-      add(glass, new THREE.MeshBasicMaterial({ color: 0xffd9b0, transparent: true, opacity: 0.06, side: THREE.DoubleSide, depthWrite: false }), C.x, y + 0.9, C.z);
+      add(glass, new THREE.MeshBasicMaterial({ color: 0xd9ccff, transparent: true, opacity: 0.06, side: THREE.DoubleSide, depthWrite: false }), C.x, y + 0.9, C.z);
     }
   }
 
   // ---------------------------------------------------------------- ceiling with downlights
-  add(new THREE.PlaneGeometry(90, 90), std(0x120c08), 0, 16, 0).rotation.x = Math.PI / 2;
+  add(new THREE.PlaneGeometry(90, 90), std(0x0c0814), 0, 16, 0).rotation.x = Math.PI / 2;
   {
-    const n = 60, dl = new THREE.InstancedMesh(new THREE.CircleGeometry(0.09, 12), glow(0xffd6a6, 2.5), n), m = new THREE.Matrix4(), q = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0)), s = new THREE.Vector3(1, 1, 1), v = new THREE.Vector3();
+    const n = 60, dl = new THREE.InstancedMesh(new THREE.CircleGeometry(0.09, 12), glow(0xd6c8ff, 2.5), n), m = new THREE.Matrix4(), q = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0)), s = new THREE.Vector3(1, 1, 1), v = new THREE.Vector3();
     for (let i = 0; i < n; i++) dl.setMatrixAt(i, m.compose(v.set(-15 + (i % 10) * 3.3, 15.98, -20 + Math.floor(i / 10) * 4), q, s));
     scene.add(dl);
   }
@@ -304,7 +312,7 @@ export function createLobby(canvas, { preview = false } = {}) {
   const leafCols = [0x4a5a2c, 0x6b7333, 0x34431f, 0x7e7a3a, 0x58662e].map((c) => new THREE.Color(c));
   const LEAVES = small ? 700 : 1600;
   function tree(x, z, s) {
-    add(new THREE.CylinderGeometry(0.75 * s, 0.6 * s, 0.8 * s, 24), std(0x2b2016, { roughness: 0.4 }), x, 0.4 * s, z);
+    add(new THREE.CylinderGeometry(0.75 * s, 0.6 * s, 0.8 * s, 24), std(0x1e1630, { roughness: 0.4 }), x, 0.4 * s, z);
     add(new THREE.TorusGeometry(0.75 * s, 0.015, 6, 48), glow(WARM, 1.6), x, 0.8 * s, z).rotation.x = Math.PI / 2;
     add(new THREE.CylinderGeometry(0.06 * s, 0.12 * s, 4.4 * s, 8), std(0x3a2717), x, 3 * s, z);
     const clumps = [];
@@ -339,7 +347,7 @@ export function createLobby(canvas, { preview = false } = {}) {
     g.position.set(x, 0, z);
     g.rotation.y = r;
     scene.add(g);
-    const sofa = std(0x7a6552, { roughness: 0.95 });
+    const sofa = std(0x5b4a7a, { roughness: 0.95 });
     const p = (geo, mat, px, py, pz) => {
       const m = new THREE.Mesh(geo, mat);
       m.position.set(px, py, pz);
@@ -374,7 +382,7 @@ export function createLobby(canvas, { preview = false } = {}) {
   }
 
   // a suitcase left by the desk
-  add(new THREE.BoxGeometry(0.42, 0.62, 0.24), std(0x1a1a1c, { roughness: 0.35 }), DESK.x + 0.95, 0.38, DESK.z + 4.7);
+  add(new THREE.BoxGeometry(0.42, 0.62, 0.24), std(0x1a1a1c, { roughness: 0.35 }), DESK.x + 1.2, 0.38, DESK.z + 6.1);
 
   // ---------------------------------------------------------------- warm dust in the air
   {
@@ -382,7 +390,7 @@ export function createLobby(canvas, { preview = false } = {}) {
     for (let i = 0; i < n; i++) p.set([rand(-14, 14), rand(0.5, 9), rand(-14, 6)], i * 3);
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.BufferAttribute(p, 3));
-    scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffd29a, size: 0.04, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false })));
+    scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xd6c8ff, size: 0.04, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false })));
   }
 
   // ---------------------------------------------------------------- post

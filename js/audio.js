@@ -23,6 +23,19 @@ function tone(freq, dur, vol, type = "square", slideTo) {
   o.stop(t + dur + 0.02);
 }
 
+// The same voice every time. A freshly opened page has an empty voice list until the browser loads it, which made
+// the first line on each page come out in the default voice; ask for the list now and wait for it if needed.
+const pickVoice = () => speechSynthesis.getVoices().find((v) => v.lang.startsWith("en")) || null;
+if ("speechSynthesis" in window) pickVoice();
+function englishVoice() {
+  const v = pickVoice();
+  if (v || !("speechSynthesis" in window)) return Promise.resolve(v);
+  return new Promise((resolve) => {
+    const t = setTimeout(() => resolve(pickVoice()), 400);
+    speechSynthesis.addEventListener("voiceschanged", () => (clearTimeout(t), resolve(pickVoice())), { once: true });
+  });
+}
+
 export const audio = {
   get on() {
     return enabled;
@@ -84,28 +97,22 @@ export const audio = {
     src.start();
   },
   // Speaks a line (low voice). Resolves when it has finished (or right away if sound is off).
-  // force: speak even with sound off (voice filling: the visitor asked to be talked to).
-  say(text, force = false) {
-    if ((!enabled && !force) || !("speechSynthesis" in window)) return Promise.resolve();
-    // Browsers only allow speech after the visitor has clicked or pressed a key on this page.
-    // On a freshly opened page, hold the line and speak it on their first interaction.
-    if (navigator.userActivation && !navigator.userActivation.hasBeenActive) {
-      const later = () => {
-        removeEventListener("pointerdown", later);
-        removeEventListener("keydown", later);
-        audio.say(text, force);
-      };
-      addEventListener("pointerdown", later);
-      addEventListener("keydown", later);
-      return Promise.resolve();
-    }
+  // Browsers only allow speech after the visitor has clicked or pressed a key on this page, so a line is said on
+  // the click that causes it (before leaving the page), never held back for a later click.
+  async say(text) {
+    if (!enabled || !("speechSynthesis" in window)) return;
+    if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
     const u = new SpeechSynthesisUtterance(text);
-    const voices = speechSynthesis.getVoices().filter((v) => v.lang.startsWith("en"));
-    if (voices.length) u.voice = voices[0];
+    const voice = await englishVoice();
+    if (voice) u.voice = voice;
     u.rate = 0.92;
     u.pitch = 0.55;
     u.volume = 0.8;
-    speechSynthesis.cancel();
+    // stop a line already playing; speaking straight after cancel() can be dropped in Chrome, so wait a moment
+    if (speechSynthesis.speaking || speechSynthesis.pending) {
+      speechSynthesis.cancel();
+      await new Promise((r) => setTimeout(r, 60));
+    }
     return new Promise((resolve) => {
       const done = () => (clearTimeout(timer), resolve());
       const timer = setTimeout(done, 1000 + text.length * 75); // in case the browser never reports the end

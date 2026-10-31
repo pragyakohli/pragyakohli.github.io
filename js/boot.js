@@ -54,7 +54,7 @@ async function fillTrace(el, lines, speed) {
   }
 }
 
-// Screen 2: the trace panels fill while 3-2-1 counts down in the middle; when the count ends the site opens,
+// Screen 2: the trace panels fill while a circle draws itself in the middle; when it closes the site opens,
 // whether or not the panels have finished.
 async function traces() {
   show("st-trace");
@@ -71,18 +71,13 @@ async function traces() {
   skipped = true; // stops the panels
 }
 
+// The circle in the middle draws itself once (about two seconds), then the site opens.
 async function countdown() {
-  const n = $("#countNum");
   await wait(300);
-  for (const v of ["3", "2", "1"]) {
-    if (skipped) return;
-    n.textContent = v;
-    n.classList.remove("pop");
-    void n.offsetWidth;
-    n.classList.add("pop");
-    audio.blip();
-    await wait(600);
-  }
+  if (skipped) return;
+  $("#ring").classList.add("go");
+  audio.blip();
+  await wait(1800);
 }
 
 // Runs the whole intro. Resolves when the boot overlay should be swapped for the scene.
@@ -112,7 +107,7 @@ export async function runBoot() {
     if ("speechSynthesis" in window) speechSynthesis.cancel();
   });
 
-  await traces(); // 2. scrolling text panels with 3-2-1 in the middle
+  await traces(); // 2. scrolling text panels with a circle drawing itself in the middle
   skip.hidden = true;
   return boot;
 }

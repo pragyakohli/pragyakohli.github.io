@@ -34,7 +34,7 @@
         </div>
       </div>
 
-      <!-- 2. traces, with the 3-2-1 countdown in the middle; then straight into the site -->
+      <!-- 2. traces, with a circle drawing itself once in the middle; then straight into the site -->
       <div class="stage" id="st-trace">
         <div class="trace" id="traceA" data-label="TRACE.A"></div>
         <div class="trace" id="traceB" data-label="TRACE.B"></div>
@@ -42,7 +42,7 @@
         <svg class="geo" viewBox="-120 -120 240 240">
           <circle r="100" /><circle r="72" stroke-dasharray="2 4" /><polygon points="0,-100 86.6,50 -86.6,50" /><polygon points="0,100 86.6,-50 -86.6,-50" /><rect x="-50" y="-50" width="100" height="100" transform="rotate(45)" /><line x1="-118" y1="0" x2="118" y2="0" stroke-dasharray="1 6" />
         </svg>
-        <div class="signal count" id="countNum"></div>
+        <svg class="signal ring" id="ring" viewBox="0 0 48 48" aria-hidden="true"><circle class="track" cx="24" cy="24" r="19" /><circle class="arc" cx="24" cy="24" r="19" pathLength="100" /></svg>
         <div class="mini-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
       </div>
 
@@ -62,7 +62,7 @@
       </div>
       <nav class="hud-right">
         <a class="nav-btn" href="index.html" data-home data-sfx>[HOME]</a>
-        <a class="nav-btn" href="contact.html" data-sfx data-say="Connect with me.">[CONNECT]</a>
+        <a class="nav-btn" href="contact.html" data-sfx data-say="Let's build your website.">[CONNECT]</a>
         <a class="nav-btn" href="work.html" data-sfx>[CONCEPT WORK]</a>
       </nav>
     </header>
@@ -80,7 +80,7 @@
           <h1 class="hero-title" id="heroTitle"></h1>
           <p class="hero-sub" id="heroSub"></p>
         </div>
-        <div class="scroll-cue" id="scrollCue"><span>+</span>SCROLL</div>
+        <button type="button" class="scroll-cue" id="scrollCue" data-cue="down"><span>+</span>SCROLL</button>
       </section>
     </main>
 
@@ -89,7 +89,7 @@
       <svg id="techCircuit" class="tech-circuit"></svg>
       <div id="techNames" class="tech-names"></div>
       <div class="tech-done" id="techDone">[ TECHNOLOGY COMPLETE ]</div>
-      <div class="scroll-cue tech-cue"><span>+</span><b id="techCue">SCROLL</b></div>
+      <button type="button" class="scroll-cue tech-cue" id="techCueBtn" data-cue="down"><span>+</span><b id="techCue">SCROLL</b></button>
     </section>
 
     <!-- screen 7: two calls to action, reached by scrolling past the technologies -->
@@ -106,7 +106,7 @@
           </a>
         </div>
       </div>
-      <div class="scroll-cue tech-cue"><span>+</span><b>SCROLL UP</b></div>
+      <button type="button" class="scroll-cue tech-cue" data-cue="up"><span>+</span><b>SCROLL UP</b></button>
     </section>
 
 

@@ -25,7 +25,7 @@ export const techHighlight = ["Shopify / Liquid", "WordPress", "Framer", "Next.j
 // the visitor clicks through to connect.
 export const voice = {
   welcome: "Welcome.",
-  connect: "Connect with me.",
+  connect: "Let's build your website.",
 };
 
 // Contact page (contact.html). Submissions go to a Google Sheet - see GOOGLE_SHEETS_SETUP.md.
@@ -44,30 +44,6 @@ export const contact = {
   cooldownSeconds: 60, // blocks sending again right after a submit (stops double clicks and spam)
   cooldownMessage: "Message just sent - please wait a minute before sending another",
   error: "Something went wrong - please try again in a moment",
-  // Filling the form by voice (Chrome, Edge, Safari; the buttons don't show in other browsers).
-  // "Fill by voice" is a spoken conversation: each question is read out loud, then it listens.
-  voiceFill: {
-    lang: "en-IN", // the accent the browser listens for: "en-IN", "en-US", "en-GB", "hi-IN" ...
-    button: "Fill by voice",
-    hint: "Don't want to type? I'll ask 5 short questions - just answer out loud.",
-    unsupported: "Voice filling works in Chrome, Edge or Safari", // shown instead of the button in other browsers
-    questions: {
-      name: "What's your name?",
-      email: "What's your email address?",
-      whatsapp: "What's your phone or WhatsApp number? Say skip to leave it out.",
-      service: "What do you need?", // then each option is read out and lit up in turn
-      message: "Tell me about your project. Pause when you're done.",
-    },
-    gotIt: "Got it - press redo if it's wrong", // shown under each answer before moving on
-    checkSeconds: 2.5, // how long it waits there
-    retry: "Sorry, I didn't catch that.",
-    silent: "I can't hear anything. Check your microphone and try again, or type your answers instead.",
-    askSend: "All set. Say send to send it, or say no to check it first.",
-    fix: "Almost there. Please fix the details marked on the form, then press send.",
-    review: "Okay. Check the details, then press send.",
-    blocked: "Microphone blocked - allow it in your browser, or type instead",
-    failed: "Voice input isn't available right now - please type instead",
-  },
 };
 
 // Screen 7: the two buttons shown after the technologies.

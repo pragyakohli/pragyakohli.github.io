@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Three - Hotel operations platform</title>
+    <title>Hostara - Hotel operations platform</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -21,17 +21,19 @@
     </script>
   </head>
   <body>
-    <!-- index.html?preview: just the lobby, no interface (the small card on the work page) -->
+    <!-- index.html?preview: just the tunnel, no interface (the small card on the work page) -->
     <script>
       if (new URLSearchParams(location.search).has("preview")) document.documentElement.dataset.preview = "";
     </script>
 
-    <!-- A hotel software hero: a warm marble lobby in 3D (scene.js) with the product's glass panels floating in it
-         as real interface (app.js, React). Design reference: ../../hotel.png -->
+    <!-- A hotel software page in one scroll: a gradient tunnel with the headline (tunnel.js), into the 3D reception
+         where the product screens change one by one (scene.js, app.js), then up into the light: "Book a demo" -->
     <canvas id="scene" aria-hidden="true"></canvas>
+    <!-- the opening: a gradient tunnel over the reception, until the viewer has travelled in (tunnel.js) -->
+    <canvas id="tunnel" aria-hidden="true"></canvas>
     <!-- shown until the lobby has drawn its first frames (scene.js adds .ready); if that takes too long, says so -->
     <div id="loader" role="status" aria-live="polite">
-      <b>THREE</b><i></i>
+      <b>HOSTARA</b><i></i>
       <p>Still loading. The lobby needs a good connection the first time.</p>
       <button type="button" onclick="location.reload()">Try again</button>
     </div>

@@ -21,8 +21,8 @@
         </button>
       </div>
       <nav class="hud-right">
-        <a class="nav-btn" href="index.html#hero" data-sfx>[HOME]</a>
-        <a class="nav-btn" href="contact.html" data-sfx data-say="Connect with me.">[CONNECT]</a>
+        <a class="nav-btn" href="index.html#hero" data-sfx data-say="Welcome.">[HOME]</a>
+        <a class="nav-btn" href="contact.html" data-sfx data-say="Let's build your website.">[CONNECT]</a>
         <a class="nav-btn" href="work.html" data-sfx>[CONCEPT WORK]</a>
       </nav>
     </header>
@@ -50,13 +50,7 @@
           <input class="trap" type="text" name="company" tabindex="-1" autocomplete="off" aria-hidden="true" />
           <input type="hidden" name="source" value="portfolio" />
 
-          <!-- talk instead of typing: shown only in browsers that can listen (see js/voice.js) -->
-          <div class="vrow" id="voiceRow" hidden>
-            <button type="button" class="vbtn" id="voiceAll" data-sfx></button>
-            <span class="vhint" id="voiceHint" aria-live="polite"></span>
-          </div>
-
-          <!-- one box per question; during voice filling the one being asked is lit up -->
+          <!-- one box per question -->
           <label class="afield" data-check="name">
             <span class="alabel"><i>01</i> YOUR NAME <em class="ok-tag"></em></span>
             <span class="ainput"><b>&gt;</b><input name="name" type="text" autocomplete="name" required placeholder="e.g. Asha Rao" /></span>
@@ -84,23 +78,6 @@
 
           <div class="asend-box" id="cSendBox">
             <button type="submit" class="asend" id="cSend" data-sfx></button>
-          </div>
-
-          <!-- voice filling: this block moves into the box being asked (question, what was heard, SPEAKING / LISTENING) -->
-          <span class="vlive" id="voiceLive" hidden>
-            <b class="vask" id="voiceAsk"></b>
-            <span class="vheard" id="voiceHeard"></span>
-            <span class="vstate" id="voiceState" aria-live="polite"></span>
-          </span>
-
-          <!-- voice filling: stays at the bottom of the screen while the questions are asked -->
-          <div class="vbar" id="voicePanel" hidden>
-            <span class="vstep" id="voiceStep"></span>
-            <span class="vkeys">
-              <button type="button" data-voice="redo" data-sfx>[ REDO ]</button>
-              <button type="button" data-voice="skip" data-sfx>[ SKIP ]</button>
-              <button type="button" data-voice="stop" data-sfx>[ STOP ]</button>
-            </span>
           </div>
         </form>
 

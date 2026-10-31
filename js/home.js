@@ -43,8 +43,8 @@ wireSfx();
 
 // ---------- technologies screen ----------
 // Flow: screen 5 -> (scroll) camera flies into the 3D core, scene fades to paper, circuit grows from
-// the centre -> each scroll adds the next group of names -> screen 7 (two buttons), which slides in
-// sideways. Scrolling up walks back the same way.
+// the centre -> every name appears by itself, one after another (scrolling meanwhile just finishes it at
+// once) -> "SCROLL -> NEXT" -> screen 7 (two buttons), which slides in sideways. Scrolling up goes back.
 const techEl = $("#tech");
 const svg = $("#techCircuit");
 const namesEl = $("#techNames");
@@ -75,10 +75,11 @@ function lineMarkup(d, end, cls = "") {
 function buildLayout() {
   const W = innerWidth, H = innerHeight;
   const phone = W < 760;
-  const cols = phone ? 2 : 4;
+  const cols = phone ? 2 : W < 1100 ? 3 : 4; // tablets get three columns so long names don't run into each other
   const rows = Math.ceil(allNames.length / cols);
   const left = W * (phone ? 0.06 : 0.08), right = W * (phone ? 0.97 : 0.95);
-  const top = H * (phone ? 0.26 : 0.24), bottom = H * 0.84;
+  // the lowest row stays clear of the SCROLL -> NEXT button at the bottom of the screen
+  const top = H * (phone ? 0.26 : 0.24), bottom = Math.max(top + 120, Math.min(H * 0.84, H - (phone ? 130 : 170)));
   const cw = (right - left) / cols;
   const ch = (bottom - top) / Math.max(1, rows - 1);
   const rowY = (r) => top + ch * r;
@@ -106,7 +107,10 @@ function buildLayout() {
   markup += `<g class="deco core-node"><circle cx="${cx}" cy="${cy}" r="14"/><circle cx="${cx}" cy="${cy}" r="5"/></g>`;
   const labelHtml = [];
   allNames.forEach((name, i) => {
-    const { r, x, y } = slots[i];
+    const { r, y } = slots[i];
+    // keep the whole label on screen: its width is estimated from the name (monospace), and it sits 14px right of x
+    const labelW = (phone ? 40 : 64) + name.length * (phone ? 8.6 : 10);
+    const x = Math.min(slots[i].x, W - 12 - 14 - labelW);
     const fromLeft = Math.random() < (x < W / 2 ? 0.8 : 0.25); // mostly enter from the nearer side
     const gy = gapY(r, Math.random() < 0.5) + rnd(-ch * 0.06, ch * 0.06);
     const xv = x - 26 - rnd(0, 14); // the line turns just left of its own node
@@ -139,13 +143,19 @@ function updateCue() {
   }
   if (!done) $("#techDone").classList.remove("on");
   doneShown = done;
-  $("#techCue").textContent = shown >= steps.length ? "SCROLL -> NEXT" : "SCROLL";
+  // the cue stays hidden while the names play in, then invites one scroll to move on
+  const touch = matchMedia("(hover: none)").matches;
+  $("#techCue").textContent = touch ? "SWIPE -> NEXT" : "SCROLL -> NEXT";
+  $("#techCueBtn").classList.toggle("waiting", !done);
+  $("#techCueBtn").classList.toggle("more", done);
 }
 
-// Draws the next group's lines, then pops in each name one after another.
-async function showStep(s) {
+// Draws the next group's lines, then pops in each name one after another (`gap` ms apart).
+// `my` is the reveal run it belongs to: a newer run (or finishing early) stops it.
+async function showStep(s, gap = 260, my = run) {
   const ids = steps[s];
   for (let j = 0; j < ids.length; j++) {
+    if (my !== run) return;
     const i = ids[j];
     lines[i].classList.add("on");
     setTimeout(() => {
@@ -154,15 +164,25 @@ async function showStep(s) {
       scramble(span, span.dataset.text, 450);
       audio.tick();
     }, 550);
-    await sleep(260);
+    await sleep(gap);
   }
-  await sleep(550);
 }
-function hideStep(s) {
-  for (const i of steps[s]) {
-    labels[i].classList.remove("on");
-    lines[i].classList.remove("on");
+
+// Plays every remaining group in by itself, quickly (about 2 s for the whole list).
+let run = 0;
+async function revealAll() {
+  const my = ++run;
+  for (let s = shown; s < steps.length; s++) {
+    await showStep(s, 130, my);
+    if (my !== run) return;
+    shown = s + 1;
   }
+  await sleep(550); // the last names finish popping in
+  if (my === run) updateCue();
+}
+// A scroll while the names are still playing: show the rest at once instead of moving on.
+function finishReveal() {
+  showAllNamesInstantly();
 }
 
 // Parallax crossfade: screen 5 drifts left and fades while screen 6 fades in from the right,
@@ -196,10 +216,8 @@ async function enterTech() {
   mode = "tech";
   enterTech.anims = { textOut, vigOut };
   await sleep(350);
-  await showStep(0);
-  shown = 1;
-  updateCue();
   busy = false;
+  revealAll(); // not awaited: scrolling during it is allowed (and finishes it)
 }
 
 // Back to screen 5 from screen 6 (scroll up) or from screen 7 (via [HOME]): the circuit fades,
@@ -294,29 +312,14 @@ async function forward() {
   if (busy) return;
   if (mode === "home") return enterTech();
   if (mode === "cta") return; // last screen
-  if (shown < steps.length) {
-    busy = true;
-    await showStep(shown);
-    shown++;
-    updateCue();
-    busy = false;
-  } else {
-    enterCta();
-  }
+  if (shown < steps.length) finishReveal();
+  else enterCta();
 }
 async function backward() {
   if (busy || mode === "home") return;
   if (mode === "cta") return exitCta();
-  if (shown > 1) {
-    busy = true;
-    shown--;
-    hideStep(shown);
-    updateCue();
-    await sleep(400);
-    busy = false;
-  } else {
-    exitTech();
-  }
+  run++; // stop any names still playing in
+  exitTech();
 }
 
 // Rebuild positions on resize, keeping what is already visible (without re-animating it).
@@ -356,14 +359,20 @@ addEventListener("touchend", (e) => {
   if (Math.abs(dy) > 50) dy > 0 ? forward() : backward();
   touchY = null;
 });
+// the SCROLL / SCROLL UP cues are buttons too, for anyone who'd rather click or tap than scroll
+document.querySelectorAll("[data-cue]").forEach((b) =>
+  b.addEventListener("click", () => ready && (b.dataset.cue === "up" ? backward() : forward()))
+);
 addEventListener("keydown", (e) => {
   if (!ready) return;
+  if (e.key === " " && e.target.closest?.("button, a")) return; // Space on a focused button presses that button instead
   if (["ArrowDown", "PageDown", " "].includes(e.key)) forward();
   if (["ArrowUp", "PageUp"].includes(e.key)) backward();
 });
 // [CONNECT] jumps to screen 7 from anywhere on this page.
 // Shows every technology name at once (no animation), so screen 6 is complete behind screen 7.
 function showAllNamesInstantly() {
+  run++; // stops names that are still playing in
   techEl.classList.add("instant");
   decos.forEach((g) => g.classList.add("on"));
   lines.forEach((g) => g.classList.add("on"));
@@ -401,9 +410,11 @@ async function goConnect() {
   busy = false;
 }
 
-// [HOME] goes back to screen 5 instead of reloading (which would replay the intro).
+// [HOME] goes back to screen 5 instead of reloading (which would replay the intro), and says the welcome again
+// (sound ON only; not during the intro, which ends with its own welcome).
 document.querySelector("[data-home]").addEventListener("click", (e) => {
   e.preventDefault();
+  if (ready) audio.say(voice.welcome);
   if (busy) return;
   if (mode === "tech") exitTech();
   if (mode === "cta") exitTech(ctaEl);
@@ -430,7 +441,8 @@ async function start() {
   scramble($("#heroSub"), $("#heroSub").dataset.text, 900);
   $("#hero").classList.add("in");
   await reveal;
-  // the welcome is spoken on the first visit; the scroll cue (and scrolling) only start once it is done
+  // the welcome after the intro. Coming back from the other pages it was already said by their [HOME] link, as it
+  // was clicked (browsers don't allow speech on a page nobody has clicked yet). The scroll cue waits for it.
   if (!fromWork) await audio.say(voice.welcome);
   await sleep(fromWork ? 300 : 700);
   $("#hero").classList.add("cue");

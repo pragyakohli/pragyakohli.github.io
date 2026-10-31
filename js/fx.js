@@ -105,7 +105,10 @@ export function wireSfx(root = document) {
   });
   root.querySelectorAll("a[data-say]").forEach((el) => {
     el.addEventListener("click", async (e) => {
-      if (!audio.on || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+      // already on that page: stay (reloading would clear a half-filled form)
+      if (new URL(el.href).pathname === location.pathname) return e.preventDefault();
+      if (!audio.on) return;
       e.preventDefault();
       await audio.say(el.dataset.say);
       location.href = el.href;

@@ -7,7 +7,6 @@ import { works } from "../work/index.js";
 import { audio } from "./audio.js";
 import { ShaderView } from "./shaders.js";
 import { wireSfx } from "./fx.js";
-import { runWorkBoot } from "./work-boot.js";
 
 window.__appStarted = true; // tells js/fallback.js the page loaded fine
 
@@ -168,4 +167,3 @@ const startHash = location.hash.match(/work-(\d+)/);
 if (startHash && works[+startHash[1] - 1]) openCase(+startHash[1] - 1);
 wireSfx();
 requestAnimationFrame(frame);
-runWorkBoot();
