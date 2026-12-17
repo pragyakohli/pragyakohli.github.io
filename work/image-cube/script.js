@@ -3,9 +3,9 @@
 // 1. A split hero. The blue-marble Rubik's-style cube floats, slowly tumbles on all three axes (x, y, z) and
 //    solves itself: it starts scrambled (four moves), makes one solving move at a time with a rest between,
 //    rests once solved, quickly scrambles itself again and starts over.
-// 2. Scrolling down, the hero's words fade, the cube glides to the centre and its 26 pieces fly apart and
-//    settle around the screen as floating background cubes, and the next section's words come up over them.
-//    Scrolling back up puts it together again.
+// 2. Scrolling down, the hero's words fade and the cube finishes its solve, stops tumbling and turns one side
+//    straight to you, still in the right half (it settles into the next section's empty right column), while the
+//    next section's words come up on the left. It keeps floating gently. Scrolling back up runs it in reverse.
 // On the work page's small card (?preview) only the cube shows.
 //
 // The cube is 26 blocks in CSS 3D. Each block remembers where it is and how it's turned; a move turns
@@ -21,9 +21,7 @@ const MOVE = 1.3; // seconds one solving move takes
 const SOLVED = 3; // seconds it rests once solved
 const RESCRAMBLE = 0.45; // seconds per move when it scrambles itself again (quick)
 
-const PIECE_SPIN = 12; // degrees per second each scattered piece turns
-const PIECE_FLOAT = 12; // px each scattered piece floats up and down
-const DIM = 0.45; // how much the scattered pieces fade back, so the next section's words read over them
+const HURRY = 3; // moves per second it finishes solving at once you scroll
 
 const preview = document.documentElement.hasAttribute("data-preview");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -33,6 +31,8 @@ const slot = document.getElementById("slot");
 const shadow = document.getElementById("shadow");
 const hero = document.getElementById("hero");
 const next = document.getElementById("next");
+const slot2 = document.getElementById("slot2");
+const nextCopy = document.getElementById("nextCopy");
 
 // ---------- a little 3D maths (axes 0, 1, 2 = x, y, z; y points down, as in CSS) ----------
 const I = () => [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
@@ -197,49 +197,6 @@ function at(t) {
   return i + clamp01((k - i * (HOLD + MOVE) - HOLD) / MOVE);
 }
 
-// ---------- where the pieces go when the cube breaks up ----------
-// Spots spread around the screen, leaving the next section's words clear. Each piece gets the
-// spot in the same direction it sits in the cube, so they fly outward. Worked out again when the screen resizes.
-let spots = [];
-function layoutSpots() {
-  const W = innerWidth, H = innerHeight, n = cubies.length;
-  // the next section's words, with a margin round them, measured from the screen's centre
-  const keep = { l: -W * 0.28, r: W * 0.28, t: -H * 0.2, b: H * 0.2 };
-  if (!preview) {
-    const parts = [...next.children].map((el) => el.getBoundingClientRect()).filter((r) => r.width);
-    if (parts.length) {
-      const m = Math.min(W, H) * 0.08;
-      keep.l = Math.min(...parts.map((r) => r.left)) - W / 2 - m;
-      keep.r = Math.max(...parts.map((r) => r.right)) - W / 2 + m;
-      keep.t = Math.min(...parts.map((r) => r.top)) - H / 2 - m;
-      keep.b = Math.max(...parts.map((r) => r.bottom)) - H / 2 + m;
-    }
-  }
-  const cols = Math.max(5, Math.round(Math.sqrt((80 * W) / H))), rows = Math.ceil(80 / cols);
-  let rnd = 7; const rand = () => ((rnd = (rnd * 16807) % 2147483647) / 2147483647); // the same layout every time
-  const outside = [];
-  for (let r = 0; r < rows; r++)
-    for (let c = 0; c < cols; c++) {
-      const x = ((c + 0.5) / cols - 0.5) * W * 0.94 + (rand() - 0.5) * (W / cols) * 0.5;
-      const y = ((r + 0.5) / rows - 0.5) * H * 0.92 + (rand() - 0.5) * (H / rows) * 0.5;
-      const z = -500 + rand() * 500;
-      if (x > keep.l && x < keep.r && y > keep.t && y < keep.b) continue; // over the words: not here
-      outside.push({ x, y, z });
-    }
-  // go round the screen and take every so many, so the pieces spread out evenly
-  outside.sort((a, b) => Math.atan2(a.y, a.x) - Math.atan2(b.y, b.x));
-  spots = Array.from({ length: n }, (_, k) => outside[Math.floor((k * outside.length) / n)] || { x: 0, y: H, z: -800 });
-  const order = cubies.map((c, i) => ({ i, a: Math.atan2(c.home[1] + c.home[2] * 0.3, c.home[0] + 0.001) })).sort((a, b) => a.a - b.a);
-  order.forEach(({ i }, k) => {
-    const c = cubies[i];
-    c.spot = spots[k];
-    c.delay = (k % 9) * 0.03 + (Math.abs(c.home[0]) + Math.abs(c.home[1]) + Math.abs(c.home[2])) * 0.04; // a ripple
-    c.spin = [rand() * 360, rand() * 360, (rand() - 0.5) * 2, (rand() - 0.5) * 2, rand() * 6.28]; // start angles, speeds, phase
-  });
-}
-layoutSpots();
-addEventListener("resize", layoutSpots);
-
 // ---------- the scroll ----------
 // 0 at the top (the hero), 1 at the end (the next section)
 function scrollProgress() {
@@ -250,6 +207,7 @@ function scrollProgress() {
 // ---------- every frame ----------
 let shown = 0; // the scroll progress being drawn, eased toward the real one so it always moves smoothly
 let solveT = 0, last = performance.now();
+let hurry = null; // while scrolled: how far through the solve it is, hurrying on to solved (4)
 function frame(now) {
   requestAnimationFrame(frame);
   if (!cube.offsetWidth) return; // hidden (the work page hides small frames while a work is open)
@@ -259,49 +217,48 @@ function frame(now) {
 
   const P = preview ? 0 : scrollProgress();
   shown = reduced ? P : shown + (P - shown) * 0.12;
-  if (shown < 0.01) solveT += dt; // it only goes on solving while it's whole
-  const glide = ease(clamp01(shown / 0.35)); // the cube moves from the hero's right half to the centre
-  const burst = clamp01((shown - 0.2) / 0.6); // then breaks up
-  const words = clamp01(shown / 0.25); // the hero's words leave
-  const enter = clamp01((shown - 0.62) / 0.28); // the next section's words arrive
+  // At the top it goes on solving and scrambling. Once you scroll it finishes the solve quickly and stays solved;
+  // back at the top it carries on from its "solved" rest, so it never jumps.
+  if (shown < 0.01) {
+    if (hurry !== null) { solveT = Math.floor(solveT / LOOP) * LOOP + 4 * (HOLD + MOVE); hurry = null; }
+    solveT += dt;
+  } else if (hurry === null) hurry = at(solveT);
+  if (hurry !== null) hurry = Math.min(4, hurry + dt * HURRY);
 
-  // where the whole cube is: the hero's slot, gliding to the centre, floating up and down
+  const words = clamp01(shown / 0.3); // the hero's words leave
+  const g = ease(clamp01((shown - 0.05) / 0.6)); // the cube stops tumbling and turns one side to you
+  const enter = ease(clamp01((shown - 0.4) / 0.45)); // the next section's words come up
+
+  // where the cube is (its centre, from the screen's centre): the hero's slot, then the next section's
+  const cx = document.documentElement.clientWidth / 2, cy = innerHeight / 2; // the scene's centre (no scrollbar)
   let ox = 0, oy = 0;
   if (!preview) {
-    const r = slot.getBoundingClientRect();
-    ox = (r.left + r.width / 2 - innerWidth / 2) * (1 - glide);
-    oy = (r.top + r.height / 2 - innerHeight / 2) * (1 - glide);
+    const a = slot.getBoundingClientRect(), b = slot2.getBoundingClientRect();
+    ox = lerp(a.left + a.width / 2 - cx, b.left + b.width / 2 - cx, g);
+    oy = lerp(a.top + a.height / 2 - cy, b.top + b.height / 2 - cy, g);
   }
   const lift = reduced ? 0.5 : (Math.sin(t * 1.1) + 1) / 2; // 0 = lowest, 1 = highest
-  const fy = -lift * FLOAT * 2 + FLOAT;
-  const Rc = [
+  const fy = -lift * FLOAT * 2 + FLOAT; // it keeps floating
+  const tumble = [
     rot(2, VIEW.z * deg), rot(0, VIEW.x * deg), rot(1, VIEW.y * deg),
     rot(0, ((t * SPIN.x) % 360) * deg), rot(1, ((t * SPIN.y) % 360) * deg), rot(2, ((t * SPIN.z) % 360) * deg),
   ].reduce(mul);
-
-  // every piece: in the cube (turned with it), or flying out to its spot and turning on its own
+  const Rc = slerp(tumble, I(), g); // turning until one side looks straight at you
   const d = (cube.offsetWidth / 3) * (1 + GAP); // block size plus the gap
-  pose(reduced ? 4 : at(solveT)).forEach(({ pos, R }, i) => {
-    const c = cubies[i];
+
+  pose(reduced ? 4 : hurry ?? at(solveT)).forEach(({ pos, R }, i) => {
     const pa = apply(Rc, pos.map((v) => v * d));
-    const inCube = [pa[0] + ox, pa[1] + oy + fy, pa[2]];
-    const k = ease(clamp01((burst - c.delay) / (1 - 0.5)));
-    if (k <= 0) return (c.el.style.transform = matrix3d(mul(Rc, R), inCube));
-    const [a0, b0, sa, sb, ph] = c.spin;
-    const Rs = mul(rot(0, (a0 + t * PIECE_SPIN * sa) * deg), rot(1, (b0 + t * PIECE_SPIN * sb) * deg));
-    const s = c.spot, out = [s.x, s.y + Math.sin(t * 0.9 + ph) * PIECE_FLOAT, s.z];
-    c.el.style.transform = matrix3d(slerp(mul(Rc, R), Rs, k), inCube.map((v, j) => lerp(v, out[j], k)));
+    cubies[i].el.style.transform = matrix3d(mul(Rc, R), [pa[0] + ox, pa[1] + oy + fy, pa[2]]);
   });
 
-  cube.style.setProperty("--dim", (1 - DIM * ease(clamp01((shown - 0.5) / 0.4))).toFixed(3));
   shadow.style.transform = `translate(${ox.toFixed(1)}px, ${(oy + d * 2.3).toFixed(1)}px) scale(${(1 - lift * 0.18).toFixed(3)})`;
-  shadow.style.opacity = ((1 - lift * 0.35) * (1 - clamp01(burst * 3))).toFixed(3);
+  shadow.style.opacity = (1 - lift * 0.35).toFixed(3);
   if (preview) return;
   hero.style.opacity = (1 - words).toFixed(3);
   hero.style.transform = `translateY(${(-40 * words).toFixed(1)}px)`;
   hero.style.pointerEvents = words > 0.5 ? "none" : "";
-  next.style.opacity = enter.toFixed(3);
-  next.style.transform = `translateY(${(30 * (1 - enter)).toFixed(1)}px)`;
+  nextCopy.style.opacity = enter.toFixed(3);
+  nextCopy.style.transform = `translateY(${(30 * (1 - enter)).toFixed(1)}px)`;
   next.classList.toggle("on", enter > 0.5);
 }
 requestAnimationFrame(frame);
@@ -309,5 +266,4 @@ requestAnimationFrame(frame);
 // show the page once the fonts are in (or after 1.5 s at the latest), so the words never jump
 Promise.race([document.fonts?.ready, new Promise((done) => setTimeout(done, 1500))]).then(() => {
   document.documentElement.classList.add("ready");
-  layoutSpots(); // the words have their real size now
 });

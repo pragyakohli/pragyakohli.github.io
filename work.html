@@ -29,11 +29,24 @@
       </nav>
     </header>
 
+    <!-- circuit lines behind the gallery, like the home page's (js/work.js, drawn by js/ascii-circuit.js) -->
+    <div class="gallery-lines" id="galleryLines" aria-hidden="true"><svg class="tech-circuit" id="galleryCircuit"></svg></div>
+
     <main class="work-stage">
-      <div class="work-cmd">pragya@portfolio:~/concept-work$ ls</div>
-      <!-- one small live screen per project, all the same square size; click to open full screen -->
-      <div class="work-grid" id="grid"></div>
+      <!-- the gallery: on wide screens with a mouse, one row that moves sideways as the page scrolls
+           (the row stays pinned while the page scrolls past it; js/work.js); elsewhere, one card per row -->
+      <section class="gallery" id="gallery" aria-label="Concept work">
+        <div class="gallery-pin">
+          <div class="work-cmd">pragya@portfolio:~/concept-work$ ls</div>
+          <div class="gallery-track" id="grid"></div>
+          <div class="gallery-progress" aria-hidden="true"><span id="galCount"></span><span class="gal-hint">SCROLL &rarr;</span><i><b id="galBar"></b></i></div>
+        </div>
+      </section>
+      <!-- phones and tablets: a hint at the bottom of the screen until the first scroll -->
+      <p class="gal-hint-touch" aria-hidden="true">SCROLL &darr;</p>
     </main>
+    <!-- the round cursor over the gallery (wide screens with a mouse) -->
+    <div class="cursor" id="cursor" aria-hidden="true"><i class="cursor-dot"><span>OPEN</span></i><span class="cursor-hint" id="cursorHint">SCROLL &rarr;</span></div>
 
     <!-- full-screen interactive study -->
     <div class="case" id="case">

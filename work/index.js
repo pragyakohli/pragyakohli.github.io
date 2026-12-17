@@ -7,17 +7,17 @@
  * and the `tech` it is made with. The card shows business, fit, then tech.
  * A work is one of two kinds:
  *   a shader (`frag`)                - see soft-body/
- *   a whole page of its own (`page`) - see solar-house/, image-cube/, mirror/, crowd/, clay-keys/,
- *                                    number-walker/, hotel-lobby/, cursor-playground/
+ *   a whole page of its own (`page`) - see solar-house/, image-cube/, mirror/, crowd/, decrypt-reveal/,
+ *                                    number-walker/, cursor-playground/, roomwell/
  */
 import softBody from "./soft-body/soft-body.js";
 import imageCube from "./image-cube/image-cube.js";
+import roomwell from "./roomwell/roomwell.js";
 import solarHouse from "./solar-house/solar-house.js";
 import mirror from "./mirror/mirror.js";
 import crowd from "./crowd/crowd.js";
-import clayKeys from "./clay-keys/clay-keys.js";
+import decryptReveal from "./decrypt-reveal/decrypt-reveal.js";
 import numberWalker from "./number-walker/number-walker.js";
-import hotelLobby from "./hotel-lobby/hotel-lobby.js";
 import cursorPlayground from "./cursor-playground/cursor-playground.js";
 
-export const works = [mirror, imageCube, hotelLobby, cursorPlayground, numberWalker, solarHouse, crowd, clayKeys, softBody];
+export const works = [mirror, imageCube, roomwell, cursorPlayground, numberWalker, solarHouse, crowd, decryptReveal, softBody];

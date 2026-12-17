@@ -86,11 +86,24 @@ function buildLayout() {
   const gapY = (r, below) => Math.min(H * 0.95, Math.max(H * 0.07, rowY(r) + (below ? ch / 2 : -ch / 2)));
 
   // Fill slots row by row, then shuffle which name goes where.
-  const slots = [];
+  let slots = [];
   for (let r = 0; r < rows; r++)
     for (let c = 0; c < cols; c++)
       slots.push({ r, c, x: left + cw * c + cw * 0.06 + rnd(-cw * 0.03, cw * 0.03), y: rowY(r) + rnd(-ch * 0.08, ch * 0.08) });
   slots.sort(() => Math.random() - 0.5);
+  if (phone) {
+    // Phones: two columns either side of the middle, where the circuit runs. The short names go in the
+    // left column and the long ones in the right, which has more room, so no name reaches the middle
+    // or the next column. Each column's order is still shuffled.
+    const byLength = allNames.map((_, i) => i).sort((a, b) => allNames[a].length - allNames[b].length);
+    const shuffled = () => [...Array(rows).keys()].sort(() => Math.random() - 0.5);
+    const rowsFor = [shuffled(), shuffled()];
+    slots = [];
+    byLength.forEach((name, k) => {
+      const c = k < rows ? 0 : 1, r = rowsFor[c][k % rows];
+      slots[name] = { r, c, x: c ? W / 2 + 34 : 36 + rnd(0, 8), y: rowY(r) + rnd(-ch * 0.06, ch * 0.06) };
+    });
+  }
 
   let markup = "";
   // Lines that grow OUT of the centre (where the 3D core was) to the screen edges, running along
@@ -109,11 +122,11 @@ function buildLayout() {
   allNames.forEach((name, i) => {
     const { r, y } = slots[i];
     // keep the whole label on screen: its width is estimated from the name (monospace), and it sits 14px right of x
-    const labelW = (phone ? 40 : 64) + name.length * (phone ? 8.6 : 10);
-    const x = Math.min(slots[i].x, W - 12 - 14 - labelW);
+    const labelW = phone ? 20 + name.length * 6.8 : 64 + name.length * 10;
+    const x = Math.min(slots[i].x, W - (phone ? 8 : 12) - 14 - labelW);
     const fromLeft = Math.random() < (x < W / 2 ? 0.8 : 0.25); // mostly enter from the nearer side
     const gy = gapY(r, Math.random() < 0.5) + rnd(-ch * 0.06, ch * 0.06);
-    const xv = x - 26 - rnd(0, 14); // the line turns just left of its own node
+    const xv = x - (phone ? 20 + rnd(0, 6) : 26 + rnd(0, 14)); // the line turns just left of its own node
     markup += lineMarkup(`M${fromLeft ? 0 : W} ${gy} H${xv} V${y} H${x}`, [x, y], "name-line");
     labelHtml.push(
       `<div class="tech-name${techHighlight.includes(name) ? " hot" : ""}" style="left:${x}px;top:${y}px"><small>${pad2(i + 1)}</small><i></i><span data-text="${name}">${name}</span></div>`
@@ -253,7 +266,8 @@ function buildCtaCircuit() {
   const W = innerWidth, H = innerHeight;
   const [a, b] = [$("#ctaConnect"), $("#ctaConcept")].map((el) => el.getBoundingClientRect());
   let markup = "";
-  for (let i = 0; i < 3; i++) {
+  // phones: the cards fill the width, so there's no room for lines into their sides - only the ones from below
+  for (let i = 0; i < (W < 760 ? 0 : 3); i++) {
     const y = a.top + ((i + 1) / 4) * a.height;
     const ys = rnd(H * 0.08, H * 0.92), xm = rnd(W * 0.03, Math.max(W * 0.04, a.left - 40));
     markup += lineMarkup(`M0 ${ys} H${xm} V${y} H${a.left - 12}`, [a.left - 12, y], "cta-line");
@@ -261,9 +275,23 @@ function buildCtaCircuit() {
     const ys2 = rnd(H * 0.08, H * 0.92), xm2 = rnd(Math.min(W * 0.97, b.right + 40), W * 0.97);
     markup += lineMarkup(`M${W} ${ys2} H${xm2} V${y2} H${b.right + 12}`, [b.right + 12, y2], "cta-line");
   }
-  for (const r of [a, b]) {
-    const x = r.left + r.width / 2 + rnd(-r.width * 0.25, r.width * 0.25);
-    markup += lineMarkup(`M${rnd(W * 0.1, W * 0.9)} ${H} V${rnd(r.bottom + 30, H * 0.95)} H${x} V${r.bottom + 12}`, [x, r.bottom + 12], "cta-line");
+  if (W < 760) {
+    // phones: the cards are stacked, so two lines come up from the bottom into the lower card, a mirror
+    // image of each other either side of the CHOOSE ONE label
+    const cue = ctaEl.querySelector(".scroll-cue").getBoundingClientRect();
+    const mid = W / 2, turn = (b.bottom + 12 + cue.top) / 2, reach = b.width * 0.28;
+    for (const side of [-1, 1]) {
+      const x = mid + side * reach, xs = mid + side * W * 0.4;
+      // short screens: the label sits right under the card, so each line just runs straight up beside it
+      markup += cue.top - b.bottom < 70
+        ? lineMarkup(`M${xs} ${H} V${b.bottom + 12}`, [xs, b.bottom + 12], "cta-line")
+        : lineMarkup(`M${xs} ${H} V${turn} H${x} V${b.bottom + 12}`, [x, b.bottom + 12], "cta-line");
+    }
+  } else {
+    for (const r of [a, b]) {
+      const x = r.left + r.width / 2 + rnd(-r.width * 0.25, r.width * 0.25);
+      markup += lineMarkup(`M${rnd(W * 0.1, W * 0.9)} ${H} V${rnd(r.bottom + 30, H * 0.95)} H${x} V${r.bottom + 12}`, [x, r.bottom + 12], "cta-line");
+    }
   }
   ctaSvg.setAttribute("viewBox", `0 0 ${W} ${H}`);
   ctaSvg.innerHTML = markup;
@@ -359,7 +387,7 @@ addEventListener("touchend", (e) => {
   if (Math.abs(dy) > 50) dy > 0 ? forward() : backward();
   touchY = null;
 });
-// the SCROLL / SCROLL UP cues are buttons too, for anyone who'd rather click or tap than scroll
+// the SCROLL cues are buttons too, for anyone who'd rather click or tap than scroll
 document.querySelectorAll("[data-cue]").forEach((b) =>
   b.addEventListener("click", () => ready && (b.dataset.cue === "up" ? backward() : forward()))
 );

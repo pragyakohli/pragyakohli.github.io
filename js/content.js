@@ -50,7 +50,7 @@ export const contact = {
 export const ctas = {
   heading: "WHAT DO YOU NEED?",
   connect: { title: "A NEW WEBSITE", text: "Tell me about your business and get a reply within 24 hours, with a plan for your site.", action: "START YOUR PROJECT", href: "contact.html" },
-  concept: { title: "IDEAS FIRST", text: "Not sure yet? Play with live experiments and see what your site could feel like.", action: "SEE WHAT'S POSSIBLE", href: "work.html" },
+  concept: { title: "CONCEPT WORK", text: "Not sure yet? Play with live experiments and see what your site could feel like.", action: "SEE WHAT'S POSSIBLE", href: "work.html" },
 };
 
 // The concept work projects live in their own folder: work/ (one file each, listed in work/index.js).

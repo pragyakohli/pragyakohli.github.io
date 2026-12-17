@@ -18,11 +18,11 @@
     <!-- Two sections joined by one scroll. The stage stays pinned while the page scrolls:
          1. a split hero: the words on the left, a blue-marble Rubik's cube on the right that floats, tumbles and
             keeps solving itself;
-         2. as you scroll, the words fade, the cube glides to the centre and its 26 pieces fly apart into
-            floating background cubes, and the next section's words come up over them (script.js). -->
+         2. as you scroll, the hero's words fade, the cube finishes solving, stops tumbling and turns one side
+            straight to you, still on the right; the next section's words come up on the left (script.js). -->
     <div class="scroller" id="scroller">
       <div class="stage">
-        <!-- the cube (and later its scattered pieces), drawn over the whole screen -->
+        <!-- the cube, drawn over the whole screen -->
         <div class="scene" id="scene">
           <div class="shadow" id="shadow"></div>
           <div class="cube" id="cube"></div>
@@ -38,10 +38,18 @@
           <div class="slot" id="slot"></div>
         </section>
 
+        <!-- 2. the same split: the next section's words on the left, the cube (one side to you) on the right -->
         <section class="next" id="next">
-          <h2>Built to fit<br />your business.</h2>
-          <p class="sub">Design, development and launch in one place. Every part made for how your business works, and nothing it doesn't need.</p>
-          <a class="cta" href="../../work.html" target="_top">See the work <span aria-hidden="true">→</span></a>
+          <div class="copy" id="nextCopy">
+            <h2>Built to fit<br />your business.</h2>
+            <p class="sub">Design, development and launch in one place. Every part made for how your business works, and nothing it doesn't need.</p>
+            <ul class="steps" aria-label="How we work">
+              <li>Brief</li><li>Research</li><li>Plan</li><li>Design</li><li>Content</li><li>Build</li><li>Test</li><li>Launch</li><li>Care</li>
+            </ul>
+            <a class="cta" href="../../work.html" target="_top">See the work <span aria-hidden="true">→</span></a>
+          </div>
+          <!-- where the cube settles, one side to you (script.js measures it) -->
+          <div class="slot" id="slot2"></div>
         </section>
       </div>
     </div>

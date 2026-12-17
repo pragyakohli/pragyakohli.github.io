@@ -82,7 +82,8 @@
     const ctx = canvas.getContext("2d"), mask = document.createElement("canvas");
     return { canvas, ctx, mask, mctx: mask.getContext("2d", { willReadFrequently: true }), shape: SHAPES[canvas.dataset.shape], t: Math.random() * 3, on: true };
   });
-  if (!cards.length) return;
+  // ?preview (the small tile on the work page) hides the cards, so there's nothing to animate
+  if (!cards.length || document.documentElement.hasAttribute("data-preview")) return;
 
   let seed = 3;
   const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -114,6 +115,7 @@
   function step(cd, dt) {
     cd.t += dt;
     const { gw, gh, mctx: m } = cd, N = gw * gh;
+    if (!N) return; // the card isn't laid out (hidden): an empty mask can't be read
     m.setTransform(1, 0, 0, 1, 0, 0);
     m.clearRect(0, 0, gw, gh);
     cd.shape(m, cd.t, Math.min(gw, gh) * 1.25, gw / 2, gh / 2);

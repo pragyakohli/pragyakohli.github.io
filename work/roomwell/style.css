@@ -1,0 +1,368 @@
+/* Roomwell: a one-screen hero for a made-up hotel software (index.html, script.js). Soft lavender-white paper
+   with lavender accents, mixing two looks: "neumorphic" shapes (the same colour as the paper, raised by a light shadow
+   top-left and a lavender one bottom-right) and a frosted glass card over soft lavender glows. Everything fits one screen
+   at any size: the type and the card scale with the window's width and height. Small text uses the deep lavender or the
+   violet-grey, both above 6:1 on the paper. */
+:root {
+  --bg: #f3f0fb; /* soft lavender-white paper */
+  --bg-hi: #faf8fe;
+  --ink: #231b3d; /* figures: deep plum-violet */
+  --text: #4f4670; /* body text: 7.6:1 on the paper */
+  --accent: #5b46b8; /* deep lavender: buttons, icons and small labels, 6.2:1 on the paper, 7:1 under white */
+  --lav: #8b74e6; /* lavender: the ring and the logo */
+  --lav-mid: #b9a7f0;
+  --deep: #3d2d8a;
+  --sh-light: #ffffff;
+  --blur: 18px;
+  --sans: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: var(--sans); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+a { color: inherit; text-decoration: none; }
+
+/* frosted glass */
+.glass { background: rgba(255, 255, 255, 0.38); -webkit-backdrop-filter: blur(var(--blur)) saturate(140%); backdrop-filter: blur(var(--blur)) saturate(140%); border: 1px solid rgba(255, 255, 255, 0.7); border-radius: 22px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 24px 50px -24px rgba(35, 27, 61, 0.4); }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass { background: rgba(251, 250, 255, 0.88); }
+}
+/* soft lavender glows the glass sits on */
+.blob { position: absolute; z-index: 0; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, rgba(185, 167, 240, 0.55), rgba(185, 167, 240, 0) 68%); }
+
+/* ---------- the logo: three angled bars ---------- */
+.nav { position: fixed; top: 0; left: 0; right: 0; z-index: 10; padding: 16px clamp(16px, 4vw, 48px); }
+.logo { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 20px; letter-spacing: -0.02em; color: var(--ink); }
+.mark { display: inline-flex; align-items: flex-end; gap: 3px; height: 20px; }
+.mark i { width: 5px; border-radius: 2px; background: var(--lav); transform: skewX(-18deg); }
+.mark i:nth-child(1) { height: 10px; opacity: 0.55; }
+.mark i:nth-child(2) { height: 15px; opacity: 0.8; }
+.mark i:nth-child(3) { height: 20px; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; padding: 14px 28px; border-radius: 999px; background: var(--accent); color: #fff; font-weight: 700; font-size: 15px; box-shadow: 6px 6px 16px rgba(91, 70, 184, 0.35), -6px -6px 14px var(--sh-light); transition: transform 0.2s, background 0.2s; }
+.btn:hover { background: #4a379d; transform: translateY(-1px); }
+.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+/* ---------- the screen ---------- */
+/* the big headline runs across the top; under it, the copy on the left and the card on the right */
+.hook { position: relative; overflow: hidden; height: 100vh; height: 100svh; display: grid; grid-template-columns: 1.1fr 0.9fr; grid-template-areas: "head head" "copy card"; align-content: center; align-items: start; column-gap: clamp(24px, 5vw, 80px); row-gap: clamp(16px, 4vh, 44px); padding: 72px max(clamp(16px, 5vw, 72px), (100vw - 1280px) / 2) 40px; }
+.hook h1 { grid-area: head; position: relative; z-index: 1; }
+.hook-copy { grid-area: copy; }
+.hook-visual { grid-area: card; }
+.hook .b1 { width: 620px; height: 620px; right: -120px; top: 12%; }
+.hook .b2 { width: 380px; height: 380px; left: 30%; bottom: -60px; opacity: 0.7; }
+.hook-copy, .hook-visual { position: relative; z-index: 1; }
+
+/* embossed type: white clay letters, pushed out of the paper by a stack of lavender layers that deepen to violet
+   below-right, plus a soft drop shadow; the dark sides outline every letter so the white reads on the pale paper.
+   The layers are in em, so the depth grows with the type. */
+.emboss {
+  font-size: clamp(56px, min(11vw, 17vh), 190px);
+  font-weight: 800;
+  line-height: 0.98;
+  letter-spacing: -0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #fff;
+  text-shadow:
+    0.007em 0.007em 0 #e6e0f8, 0.014em 0.014em 0 #d9d0f4, 0.021em 0.021em 0 #cabded,
+    0.028em 0.028em 0 #b9a7f0, 0.035em 0.035em 0 #a28fe9, 0.042em 0.042em 0 #8b74e6,
+    0.049em 0.049em 0 #5b46b8, 0.06em 0.09em 0.12em rgba(35, 27, 61, 0.45);
+}
+.lead { margin: 0 0 clamp(16px, 3vh, 28px); max-width: 30em; font-size: clamp(15px, min(1.4vw, 2.3vh), 20px); line-height: 1.55; }
+
+/* the occupancy card */
+.hook-visual { justify-self: end; width: min(420px, 100%); }
+.occ { padding: 24px 26px; }
+.occ-top { display: flex; justify-content: space-between; font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.live { display: inline-flex; align-items: center; gap: 7px; }
+.live i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: pulse 1.8s ease-out infinite; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(91, 70, 184, 0.5); } 100% { box-shadow: 0 0 0 10px rgba(91, 70, 184, 0); } }
+.occ-main { display: flex; align-items: center; gap: 22px; margin-top: 18px; }
+.occ-ring { position: relative; flex: none; width: 124px; height: 124px; }
+.occ-ring > svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.occ-ring circle { fill: none; stroke-width: 11; }
+.occ-ring .track { stroke: rgba(91, 70, 184, 0.12); }
+.occ-ring .fill { stroke: var(--lav); stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; }
+.occ-check { position: absolute; inset: 0; margin: auto; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); box-shadow: 0 8px 18px -6px rgba(91, 70, 184, 0.6); }
+.occ-check svg, .badge svg { width: 22px; height: 22px; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.occ-big { display: flex; align-items: baseline; font-weight: 800; letter-spacing: -0.04em; color: var(--ink); }
+.occ-big b { font-size: 68px; line-height: 0.9; font-variant-numeric: tabular-nums; }
+.occ-big span { font-size: 30px; color: var(--accent); }
+.occ-rooms { margin-top: 8px; font-size: 14px; }
+.occ-rooms b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.occ-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 22px; padding-top: 18px; border-top: 1px solid rgba(91, 70, 184, 0.14); }
+.occ-stats b { display: block; font-size: 22px; font-weight: 800; color: var(--ink); }
+.occ-stats span { font-size: 12px; font-weight: 600; }
+
+/* the floating "checked in" chip and a pointer about to tap it */
+.chip { position: absolute; left: -56px; bottom: -54px; display: flex; align-items: center; gap: 12px; padding: 12px 18px 12px 12px; border-radius: 18px; opacity: 0; transform: translateY(14px); transition: opacity 0.6s 1.9s, transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 1.9s; }
+.in .chip { opacity: 1; transform: none; }
+.badge { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); }
+.badge svg { width: 18px; height: 18px; }
+.chip b { display: block; font-size: 14px; color: var(--ink); }
+.chip small { font-size: 12px; font-weight: 700; color: var(--accent); }
+.pointer { position: absolute; left: 150px; bottom: -66px; width: 26px; height: 26px; fill: #fff; stroke: var(--deep); stroke-width: 1.4; stroke-linejoin: round; filter: drop-shadow(2px 3px 3px rgba(35, 27, 61, 0.3)); opacity: 0; transition: opacity 0.5s 2.4s; }
+.in .pointer { opacity: 1; }
+
+/* ---------- tablets and phones: the copy above a smaller card, all in one screen ---------- */
+@media (max-width: 900px) {
+  .hook { grid-template-columns: 1fr; grid-template-areas: "head" "copy" "card"; justify-items: center; row-gap: clamp(14px, 3vh, 40px); padding-top: clamp(64px, 10vh, 96px); padding-bottom: clamp(20px, 4vh, 48px); text-align: center; }
+  .emboss { font-size: clamp(36px, min(12.6vw, 9vh), 120px); }
+  .lead { margin-left: auto; margin-right: auto; }
+  .pointer { display: none; }
+  .hook-visual { justify-self: center; display: grid; justify-items: center; }
+  .chip { position: relative; left: auto; bottom: auto; margin-top: -14px; text-align: left; }
+  .hook .b1 { width: 460px; height: 460px; right: -140px; top: 40%; }
+}
+@media (max-width: 640px) {
+  :root { --blur: 10px; }
+  .btn { padding: 12px 24px; }
+  .occ { padding: 16px 18px; }
+  .occ-main { gap: 14px; margin-top: 12px; }
+  .occ-ring { width: clamp(76px, 12vh, 104px); height: clamp(76px, 12vh, 104px); }
+  .occ-check { width: 36px; height: 36px; }
+  .occ-big b { font-size: clamp(44px, 7.4vh, 60px); }
+  .occ-stats { margin-top: 14px; padding-top: 12px; }
+  .occ-stats b { font-size: 18px; }
+  .chip { padding: 9px 14px 9px 9px; gap: 10px; }
+  .badge { width: 28px; height: 28px; }
+}
+/* short phones: trim the card a little more so nothing has to scroll */
+@media (max-width: 640px) and (max-height: 700px) {
+  .lead { font-size: 14px; line-height: 1.45; }
+  .occ-stats { margin-top: 10px; padding-top: 8px; }
+  .occ-stats b { font-size: 16px; }
+  .hook { row-gap: 12px; }
+}
+
+/* ---------- reduced motion: everything in its final state ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+
+/* ---------- ?preview (the small card on the work page): only the headline ----------
+   Laid out at a fixed 560 x 480 and scaled to the card by script.js (--fit), so nothing depends on the card's size;
+   the fixed size below also undoes the phone rules, which would otherwise follow the small card's width. */
+html[data-preview], html[data-preview] body { height: 100%; overflow: hidden; }
+[data-preview] .nav, [data-preview] .hook-copy, [data-preview] .hook-visual, [data-preview] .b2 { display: none; }
+[data-preview] .hook { position: absolute; left: 50%; top: 50%; width: 560px; height: 480px; margin: -240px 0 0 -280px; padding: 0; overflow: visible; display: flex; align-items: center; justify-content: center; transform: scale(var(--fit, 0.5)); }
+[data-preview] .hook .b1 { width: 900px; height: 900px; left: 50%; top: 50%; right: auto; transform: translate(-50%, -50%); }
+[data-preview] .hook .emboss { margin: 0; font-size: 84px; line-height: 1.02; text-align: center; }
+
+/* ==========================================================================================================
+   The screens after the hero (index.html, .more): 2. a 3D carousel, 3. the workflow, 4. a dark end card.
+   script.js adds .in to each section as it comes into view, which starts its animation.
+   ========================================================================================================== */
+:root {
+  --sh-dark: #d5cdec; /* the lavender side of the raised shapes */
+  --neu: 10px 10px 24px var(--sh-dark), -10px -10px 24px var(--sh-light);
+  --neu-sm: 5px 5px 12px var(--sh-dark), -5px -5px 12px var(--sh-light);
+  --neu-in: inset 4px 4px 9px var(--sh-dark), inset -4px -4px 9px var(--sh-light);
+}
+html { scroll-behavior: smooth; }
+u, s { text-decoration: none; }
+button { font: inherit; color: inherit; cursor: pointer; }
+.more button:focus-visible, .more a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+/* once the page has scrolled, the logo bar gets a frosted backing so it stays readable over the sections */
+.nav { transition: background 0.3s, box-shadow 0.3s; }
+.nav.scrolled { background: rgba(243, 240, 251, 0.78); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.7); }
+.neu { background: var(--bg); border-radius: 22px; box-shadow: var(--neu); }
+.more section { position: relative; padding: 0 clamp(16px, 5vw, 72px); }
+.section-head { position: relative; z-index: 1; text-align: center; max-width: 40em; margin: 0 auto; }
+.more h2 { font-size: clamp(28px, 3.6vw, 46px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; color: var(--ink); }
+/* the carousel's heading: white and embossed like the hero's and the workflow's */
+/* left-aligned to the hero's left edge (the hero's side padding, less the 16px of .product-pin) */
+.section-head { max-width: none; margin: 0; text-align: left; padding: 0 calc(max(clamp(16px, 5vw, 72px), (100vw - 1280px) / 2) - 16px); }
+.more .section-head .emboss { font-size: clamp(32px, 5.2vw, 72px); line-height: 1.02; color: #fff; }
+
+/* ---------- 2. the 3D carousel ----------
+   Wide screens: the section is three screens tall and its content stays pinned while the page scrolls through,
+   which turns the ring (script.js). The cards are placed in 3D by script.js from their angle on the ring. */
+.more .product { height: 300vh; padding: 0; }
+.product-pin { position: sticky; top: 0; height: 100vh; height: 100svh; display: flex; flex-direction: column; justify-content: center; gap: 3vh; padding: 88px 16px 28px; overflow: hidden; }
+.product .b3 { width: 900px; height: 600px; left: 50%; top: 55%; transform: translate(-50%, -50%); opacity: 0.8; }
+.back-glyph { position: absolute; z-index: 1; right: clamp(20px, 6vw, 90px); top: 110px; width: 40px; height: 40px; fill: none; stroke: var(--accent); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; opacity: 0.6; }
+.ring-wrap { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 12px; max-width: 1100px; width: 100%; margin: 0 auto; }
+.ring-stage { position: relative; z-index: 1; flex: 1; height: min(440px, 52vh); perspective: 1300px; touch-action: pan-y; cursor: grab; user-select: none; }
+.ring-stage.dragging { cursor: grabbing; }
+.ring { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; }
+.ring-arrow { position: relative; z-index: 5; flex: none; width: 52px; height: 52px; border: 0; border-radius: 50%; background: var(--bg); box-shadow: var(--neu-sm); font-size: 30px; line-height: 1; color: var(--accent); padding-bottom: 4px; }
+.ring-arrow:hover { box-shadow: var(--neu-in); }
+.screen { --w: 320px; --h: min(400px, 48vh); position: absolute; left: calc(var(--w) / -2); top: calc(var(--h) / -2); width: var(--w); height: var(--h); padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.5); will-change: transform, opacity; }
+.screen header { display: flex; align-items: center; gap: 10px; }
+.screen header b { font-size: 16px; font-weight: 800; color: var(--ink); }
+.screen .sub, .sched .sub { margin-left: auto; font-size: 12px; font-weight: 700; color: var(--accent); white-space: nowrap; }
+.ico { flex: none; width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: var(--accent); box-shadow: 0 6px 12px -4px rgba(91, 70, 184, 0.6); }
+.ico svg { width: 18px; height: 18px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.screen footer { margin-top: auto; padding-top: 12px; border-top: 1px solid rgba(91, 70, 184, 0.14); font-size: 13px; font-weight: 700; }
+.checks { list-style: none; display: grid; gap: 6px; }
+.checks li { display: flex; align-items: center; gap: 10px; padding: 6px 10px 6px 6px; border-radius: 12px; font-size: 13px; color: var(--ink); background: var(--bg); box-shadow: 2px 2px 5px var(--sh-dark), -2px -2px 5px #fff; }
+.checks li i { flex: none; width: 20px; height: 20px; border-radius: 7px; box-shadow: var(--neu-in); }
+.checks li.done i { background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 14px no-repeat; box-shadow: none; }
+.checks em { margin-left: auto; font-style: normal; font-size: 11px; font-weight: 800; color: var(--accent); white-space: nowrap; }
+.checks li:not(.done):not(.insp) em { color: var(--text); }
+.kpi b { display: block; font-size: 48px; font-weight: 800; letter-spacing: -0.04em; line-height: 1; color: var(--ink); }
+.up { font-style: normal; font-size: 13px; font-weight: 700; color: var(--accent); }
+.chart { flex: 1; width: 100%; min-height: 50px; }
+.chart-area { fill: rgba(185, 167, 240, 0.3); }
+.chart-line, .combo-line path { fill: none; stroke: var(--lav); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 1.6s ease 0.3s; }
+.product.in .chart-line, .product.in .combo-line path { stroke-dashoffset: 0; }
+.guests { display: flex; align-items: center; justify-content: space-between; }
+.avs { display: flex; }
+.avs i, .av { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--bg); font-style: normal; font-size: 10px; font-weight: 800; color: #fff; }
+.avs i + i { margin-left: -8px; }
+.a1 { background: #5b46b8; }
+.a2 { background: #7a63d8; }
+.a3 { background: #3d2d8a; }
+.a4 { background: #6f62a8; }
+.pill { padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 800; color: var(--accent); background: var(--bg); box-shadow: var(--neu-in); }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.pair div { padding: 12px 14px; border-radius: 14px; box-shadow: var(--neu-in); }
+.pair span { display: block; font-size: 12px; font-weight: 700; }
+.pair b { font-size: 26px; font-weight: 800; letter-spacing: -0.03em; margin-right: 6px; color: var(--ink); }
+.combo { position: relative; flex: 1; min-height: 60px; }
+.combo .bars { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(7, 1fr); align-items: end; gap: 8px; }
+.combo .bars i { height: var(--h); border-radius: 7px 7px 3px 3px; background: linear-gradient(180deg, rgba(185, 167, 240, 0.9), rgba(185, 167, 240, 0.35)); }
+.combo-line { position: absolute; inset: 0; width: 100%; height: 100%; }
+.combo-line path { stroke: var(--accent); }
+.ring-ctl { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.dots { display: flex; gap: 10px; }
+.dots button { width: 10px; height: 10px; padding: 0; border: 0; border-radius: 50%; background: var(--bg); box-shadow: var(--neu-in); transition: 0.25s; }
+.dots button.on { width: 28px; border-radius: 6px; background: var(--accent); box-shadow: none; }
+.tag { padding: 9px 20px; border-radius: 999px; font-size: 12px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); background: var(--bg); box-shadow: var(--neu-sm); }
+
+/* ---------- 3. the workflow ---------- */
+.more .flow { padding-top: 120px; padding-bottom: 120px; max-width: 1240px; margin: 0 auto; }
+.flow-head { display: grid; grid-template-columns: 1fr 1.25fr; gap: clamp(24px, 5vw, 72px); align-items: center; margin-bottom: 56px; }
+.flow .stack { font-size: clamp(44px, 6vw, 88px); line-height: 1; color: #fff; } /* white like the hero's headline */
+.steps { list-style: none; display: grid; gap: 16px; }
+.steps li { display: grid; gap: 4px; padding: 18px 22px; border-radius: 18px; }
+.steps b { font-size: 15px; font-weight: 800; color: var(--accent); }
+.steps span { font-size: 14px; line-height: 1.5; }
+.flow-grid { display: grid; grid-template-columns: 1fr auto; gap: clamp(32px, 6vw, 96px); align-items: center; }
+.sched { padding: 22px 22px 18px; }
+.sched header { display: flex; align-items: baseline; gap: 14px; margin-bottom: 14px; }
+.sched header b { font-size: 22px; font-weight: 800; color: var(--ink); }
+.sched-grid { position: relative; display: grid; grid-template-columns: 54px repeat(8, minmax(0, 1fr)); grid-template-rows: 30px repeat(5, 48px); padding: 4px; border-radius: 16px; box-shadow: var(--neu-in); background: linear-gradient(to bottom, rgba(91, 70, 184, 0.1) 1px, transparent 1px) 0 34px / 100% 48px repeat-y; }
+.hd { grid-row: 1; align-self: center; padding: 0 6px; font-size: 11.5px; font-weight: 800; color: var(--ink); white-space: nowrap; }
+.tm { grid-column: 1; padding: 6px 0 0 8px; font-size: 11px; font-weight: 700; color: var(--accent); }
+.bk { display: flex; align-items: center; gap: 6px; margin: 5px 3px; padding: 4px 8px 4px 4px; border-radius: 12px; min-width: 0; background: rgba(255, 255, 255, 0.66); border: 1px solid rgba(255, 255, 255, 0.9); box-shadow: 0 6px 14px -8px rgba(35, 27, 61, 0.45); opacity: 0; transform: translateX(-20px); transition: opacity 0.45s, transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1); transition-delay: calc(var(--i, 0) * 140ms); }
+.bk .av { flex: none; width: 24px; height: 24px; border: 0; font-size: 9px; }
+.bk s { display: block; height: 6px; width: var(--w); border-radius: 4px; background: linear-gradient(90deg, var(--accent), var(--lav-mid)); }
+.flow.in .bk { opacity: 1; transform: none; }
+/* the current time: a line across the schedule at about 10:30 PM */
+.now { position: absolute; left: 54px; top: 106px; height: 2px; width: 0; background: var(--accent); transition: width 1.4s ease 0.6s; }
+.now::before { content: ""; position: absolute; left: -5px; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+.flow.in .now { width: calc(100% - 58px); }
+.phone { width: 270px; height: 556px; padding: 12px; border-radius: 46px; background: var(--bg); box-shadow: var(--neu), inset 1px 1px 0 #fff; }
+.phone-screen { position: relative; height: 100%; border-radius: 36px; padding: 40px 14px 14px; overflow: hidden; color: #fff; background: radial-gradient(circle at 30% 10%, #9b85ee, #5b46b8 45%, #2a1f6b); }
+.phone-screen::before { content: ""; position: absolute; inset: 0; background: linear-gradient(125deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 38%); pointer-events: none; }
+.phone-time { text-align: center; font-size: 46px; font-weight: 700; letter-spacing: -0.03em; line-height: 1; }
+.key { display: grid; justify-items: center; gap: 4px; margin-top: 22px; padding: 18px 12px; border-radius: 22px; text-align: center; background: rgba(255, 255, 255, 0.14); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.3); }
+.nfc { width: 48px; height: 48px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; }
+.nfc path { animation: wave 2.4s ease-in-out infinite; }
+.nfc path:nth-child(2) { animation-delay: 0.25s; }
+.nfc path:nth-child(3) { animation-delay: 0.5s; }
+@keyframes wave { 0%, 100% { opacity: 0.35; } 40% { opacity: 1; } }
+.key b { font-size: 16px; font-weight: 800; }
+.key span { font-size: 12px; color: rgba(255, 255, 255, 0.88); }
+.notes { list-style: none; display: grid; gap: 8px; margin-top: 14px; }
+.notes li { display: grid; gap: 2px; padding: 10px 13px; border-radius: 16px; background: rgba(250, 248, 254, 0.94); color: var(--ink); opacity: 0; transform: translateY(-14px) scale(0.97); transition: opacity 0.4s, transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); transition-delay: calc(1s + var(--i, 0) * 700ms); }
+.notes b { font-size: 13px; font-weight: 800; }
+.notes span { font-size: 12px; color: var(--text); }
+.flow.in .notes li { opacity: 1; transform: none; }
+
+/* ---------- 4. the end card: a deep violet glow ---------- */
+.more .outro { min-height: 100vh; min-height: 100svh; display: grid; place-content: center; justify-items: center; gap: 22px; text-align: center; color: #fff; background: radial-gradient(ellipse at 50% 42%, #4b3aa3 0%, #33267a 40%, #22195a 70%, #160f3d 100%); }
+.mark-big { height: 54px; gap: 8px; opacity: 0; transition: opacity 0.6s; }
+.mark-big i { width: 13px; background: #fff; border-radius: 4px; }
+.mark-big i:nth-child(1) { height: 26px; }
+.mark-big i:nth-child(2) { height: 40px; }
+.mark-big i:nth-child(3) { height: 54px; }
+.outro.in .mark-big { opacity: 1; }
+.more .outro-name { font-size: clamp(48px, 11vw, 160px); font-weight: 800; letter-spacing: 0.06em; line-height: 1; color: #fff; text-shadow: 0 0 40px rgba(185, 167, 240, 0.45); }
+.outro-name span { display: inline-block; opacity: 0; transform: translateY(14px); transition: opacity 0.5s, transform 0.6s; transition-delay: calc(0.3s + var(--i) * 90ms); }
+.outro.in .outro-name span { opacity: 1; transform: none; }
+.outro-tag { font-size: clamp(17px, 1.8vw, 22px); font-weight: 600; color: rgba(255, 255, 255, 0.9); opacity: 0; transition: opacity 0.8s 1.2s; }
+.btn-glow { margin-top: 6px; background: rgba(200, 186, 255, 0.16); color: #fff; border: 1px solid rgba(214, 204, 255, 0.55); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: 0 0 34px rgba(160, 138, 255, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.4); opacity: 0; transition: opacity 0.8s 1.5s, transform 0.2s, background 0.2s, box-shadow 0.2s; }
+.btn-glow:hover { background: rgba(200, 186, 255, 0.28); box-shadow: 0 0 46px rgba(160, 138, 255, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.5); }
+.outro.in .outro-tag, .outro.in .btn-glow { opacity: 1; }
+
+/* ---------- tablets ---------- */
+@media (max-width: 960px) {
+  .flow-head { grid-template-columns: 1fr; }
+  .flow-grid { grid-template-columns: 1fr; justify-items: center; }
+  .sched { width: 100%; }
+}
+/* ---------- phones: lighter shadows, the ring is smaller and turned by swiping, four days ---------- */
+@media (max-width: 640px) {
+  :root { --neu: 6px 6px 14px var(--sh-dark), -6px -6px 14px var(--sh-light); --neu-sm: 4px 4px 9px var(--sh-dark), -4px -4px 9px var(--sh-light); }
+  .back-glyph { display: none; }
+  .more .product { height: auto; }
+  .product-pin { position: relative; height: auto; padding: 72px 0 40px; gap: 24px; }
+  .product .b3 { width: 520px; height: 520px; }
+  .section-head { padding: 0 20px; }
+  .ring-wrap { gap: 0; }
+  .ring-arrow { position: absolute; top: 50%; margin-top: -22px; width: 44px; height: 44px; font-size: 26px; }
+  .ring-arrow.prev { left: 6px; }
+  .ring-arrow.next { right: 6px; }
+  .ring-stage { height: 390px; perspective: 900px; }
+  .screen { --w: 256px; --h: 370px; padding: 18px; }
+  .more .flow { padding-top: 80px; padding-bottom: 80px; }
+  .flow-head { margin-bottom: 36px; }
+  .sched { padding: 16px 12px 12px; }
+  .sched header { flex-wrap: wrap; gap: 4px 10px; }
+  .sched .sub { margin-left: 0; }
+  .sched-grid { grid-template-columns: 44px repeat(4, minmax(0, 1fr)); }
+  .sched-grid .far { display: none; }
+  .now { left: 44px; }
+  .flow.in .now { width: calc(100% - 48px); }
+  .phone { width: 250px; height: 520px; }
+  .phone-time { font-size: 40px; }
+}
+/* reduced motion: the sections show their final state */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .bk, .notes li, .outro-name span, .outro-tag, .btn-glow, .mark-big { opacity: 1; transform: none; }
+  .chart-line, .combo-line path { stroke-dashoffset: 0; }
+  .now { width: calc(100% - 58px); }
+}
+/* the small ?preview card shows only the hero's headline */
+[data-preview] .more { display: none; }
+
+/* ---------- phones: the three embossed headings as big as the width allows ----------
+   Sized so the longest word ("AUTOMATED.", "EVERYTHING", "EFFORTLESS.", about 6.1em with the emboss) fills the
+   width inside 22px margins, with more room above and below each one. */
+@media (max-width: 640px) {
+  .hook .emboss, .more .section-head .emboss, .flow .stack { font-size: calc((100vw - 44px) / 6.2); line-height: 1.02; }
+  .hook { padding-top: clamp(76px, 12vh, 110px); }
+  .hook .emboss { margin-bottom: clamp(4px, 1.6vh, 16px); }
+  .section-head { padding: 0 22px; }
+  .lead { text-wrap: balance; }
+  .flow-head { gap: 32px; }
+}
+/* short phones: keep the hero to one screen by trimming the card, not the headline */
+@media (max-width: 640px) and (max-height: 700px) {
+  .hook { padding-top: 64px; }
+  .hook .emboss { margin-bottom: 0; }
+  .occ { padding: 12px 16px; }
+  .occ-main { margin-top: 8px; }
+  .occ-ring { width: 70px; height: 70px; }
+  .occ-check { width: 30px; height: 30px; }
+  .occ-big b { font-size: 42px; }
+}
+
+/* ---------- phones: one even spacing step in the hero ----------
+   Headline, line, button, card and chip are all the same distance apart (--hgap), the chip sits under the card
+   instead of overlapping it, and the stack is centred in the screen below the logo bar. */
+@media (max-width: 640px) {
+  .hook { --hgap: clamp(14px, 3.2svh, 28px); row-gap: var(--hgap); align-content: center; padding-top: 64px; padding-bottom: 12px; }
+  /* the gaps are measured between what you see: the headline's line box has ~0.07em of empty space under the
+     letters' raised edge and the line's first row ~7px above its letters, the line ~3px under its last row */
+  .hook .emboss { margin-bottom: calc(-0.068em - 7px); }
+  .hook .lead { margin: 0 auto calc(var(--hgap) - 3px); }
+  .hook-visual { row-gap: var(--hgap); }
+  .chip { margin-top: 0; }
+}
+@media (max-width: 640px) and (max-height: 700px) {
+  .hook { padding-top: 60px; padding-bottom: 8px; }
+}

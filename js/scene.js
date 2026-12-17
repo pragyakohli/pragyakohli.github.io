@@ -174,6 +174,9 @@ export function createScene(canvas) {
   let fly = 0; // 0 = normal view, 1 = inside the laptop screen
   let flyAnim = null; // { from, to, start, ms, resolve }
   let baseFov = 50;
+  // The view is pulled back and shifted per screen shape (see resize) so the figure never sits on
+  // the headline: beside it on wide screens, under it on phones and tablets. The dive eases it back.
+  let shift = { w: 1, h: 1, x: 0, y: 0 }; // view offset in CSS pixels
   const lookHome = V(...HOME_LOOK);
   const lookAt = V(0, 0, 0);
   // home -> behind and above -> over the right shoulder -> right up against the screen
@@ -192,7 +195,18 @@ export function createScene(canvas) {
     ascii.layout();
     renderer.setSize(ascii.srcW, ascii.srcH, false);
     camera.aspect = w / h;
-    baseFov = w < 700 ? 70 : 50;
+    // phones and portrait tablets: a wider view, moved so the figure sits under the text
+    const phone = w < 700, portrait = h > w;
+    if (phone && h < 740) [baseFov, shift] = [102, { x: 0.3, y: -0.2 }]; // short phones: less room under the text
+    else if (phone) [baseFov, shift] = [88, { x: 0.3, y: -0.15 }];
+    else if (portrait) [baseFov, shift] = [80, { x: 0.13, y: -0.17 }];
+    else {
+      // landscape: the narrower the window, the more the view pulls back and moves right, so the
+      // figure stays clear of the text on the left (4:3 screens need the most room)
+      const t = Math.min(1, Math.max(0, (w / h - 1.33) / 0.27));
+      [baseFov, shift] = [66 - 12 * t, { x: -0.09 + 0.06 * t, y: 0 }];
+    }
+    shift = { w, h, x: w * shift.x, y: h * shift.y };
     camera.updateProjectionMatrix();
   }
   addEventListener("resize", resize);
@@ -288,6 +302,8 @@ export function createScene(canvas) {
     camera.position.copy(dive.getPoint(f));
     lookAt.copy(lookHome).lerp(screenMid, ss(0, 0.6, f));
     camera.fov = baseFov - 12 * f;
+    const k = 1 - ss(0, 0.5, f); // back to the centred view as the camera dives in
+    camera.setViewOffset(shift.w, shift.h, shift.x * k, shift.y * k, shift.w, shift.h);
     camera.updateProjectionMatrix();
     camera.lookAt(lookAt);
     // the last part of the dive fades the room away so only the white screen is left

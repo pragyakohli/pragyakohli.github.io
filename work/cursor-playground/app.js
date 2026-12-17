@@ -11,7 +11,7 @@
 // event), batches them into one state update per frame, caps how many exist, and removes each one when its exit
 // animation ends. Touch input never leaves a trail and never sends him to sleep for idling (the pointer type of
 // each event decides, so a touch laptop used with a mouse still gets both); reduced motion turns the motion off.
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import htm from "htm";
 import { Mascot, MiniFace, EXPRESSIONS } from "./faces.js";

@@ -158,7 +158,6 @@ main { position: relative; z-index: 2; }
 .work-page:not(.ready) .work-stage { opacity: 0; }
 .work-page .hud {
   opacity: 1; transform: none; pointer-events: auto;
-  background: var(--paper); padding-bottom: 14px; /* the grid scrolls under it, so it needs a background */
   transition: opacity 0.6s 0.4s, transform 0.6s 0.4s; /* not the colours: closing a work switches back at once */
 }
 /* terminal-style window frame (used by the contact form): ASCII title bar, content, ASCII status bar */
@@ -166,42 +165,11 @@ main { position: relative; z-index: 2; }
 .term-bar { display: flex; align-items: center; gap: 12px; height: 28px; padding: 0 2px; background: var(--paper); font-size: 11px; letter-spacing: 0.08em; color: var(--ink-2); white-space: nowrap; overflow: hidden; }
 .term-bar b { font-weight: 500; color: var(--ink); }
 /* a run of dashes that fills whatever width is left */
-.term-bar i, .tile-bar i { flex: 1; overflow: hidden; }
-.term-bar i::before, .tile-bar i::before { content: "----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"; color: var(--muted); }
+.term-bar i { flex: 1; overflow: hidden; }
+.term-bar i::before { content: "----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"; color: var(--muted); }
 .term-status { color: var(--muted); }
 
-/* concept work: a grid of equal square mini screens */
-.work-stage { min-height: 100vh; padding: 110px 5vw 60px; display: grid; align-content: center; gap: 22px; }
-.work-cmd { font-size: 14px; color: var(--muted); letter-spacing: 0.02em; }
-.work-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; } /* three to a row, as many rows as there are works */
-.tile { display: grid; align-content: start; gap: 8px; padding: 0; border: 0; background: none; text-align: left; color: var(--ink-2); }
-/* bar, screen, name, business, explanation, tags: the same parts sit on the same line across a row */
-@supports (grid-template-rows: subgrid) {
-  .work-grid { row-gap: 0; }
-  .tile { grid-row: span 6; grid-template-rows: subgrid; row-gap: 8px; margin-bottom: 30px; }
-}
-.tile-bar { display: flex; align-items: center; gap: 8px; font-size: 11px; letter-spacing: 0.08em; white-space: nowrap; overflow: hidden; }
-.tile-bar b { font-weight: 500; color: var(--ink); }
-.tile-screen { position: relative; aspect-ratio: 1 / 1; container-type: inline-size; perspective: 900px; background: #000; overflow: hidden; outline: 1px solid var(--ink-2); outline-offset: 0; transition: outline-color 0.2s, transform 0.25s; }
-.tile-screen canvas { width: 100%; height: 100%; display: block; }
-/* a work that is a whole page, in a frame */
-.tile-screen iframe { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border: 0; pointer-events: none; }
-/* a page with no clean preview of its own: drawn three times larger and shrunk to fit, so it lays out like a real screen */
-.tile-screen iframe.shrunk { width: 300%; height: 300%; transform: scale(0.33334); transform-origin: 0 0; }
-.case-open .tile-screen iframe { display: none; } /* rests while a work is open full screen */
-/* a work's headline written over its mini screen (sized from the square, so it scales with it) */
-.tile-hero { position: absolute; left: 8cqw; right: 8cqw; top: 50%; transform: translateY(-50%); font-size: 9.5cqw; font-weight: 500; line-height: 1.12; letter-spacing: -0.01em; color: #f3f3f0; pointer-events: none; }
-.tile-open { position: absolute; left: 50%; bottom: 14px; transform: translate(-50%, 6px); padding: 6px 10px; background: var(--accent); font-size: 11px; letter-spacing: 0.16em; color: var(--ink); white-space: nowrap; opacity: 0; transition: 0.2s; }
-.tile-name { font-size: 14px; font-weight: 500; color: var(--ink); }
-.tile-biz { font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink); }
-.tile-biz:empty, .tile-tech:empty { display: none; }
-.tile-desc { font-size: 12px; line-height: 1.6; color: var(--ink-2); }
-.tile-tech { justify-self: start; align-self: start; padding: 3px 7px; background: var(--accent); font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink); }
-.tile:hover .tile-screen, .tile:focus-visible .tile-screen { outline: 3px solid var(--accent); transform: translateY(-3px); }
-.tile:hover .tile-open, .tile:focus-visible .tile-open { opacity: 1; transform: translate(-50%, 0); }
-.tile:hover .tile-bar b, .tile:hover .tile-name { background: var(--accent); }
-/* touch screens have no hover: show the label all the time */
-@media (hover: none) { .tile-open { opacity: 1; transform: translate(-50%, 0); } }
+/* concept work: the gallery is at the end of this file */
 
 /* full-screen view of a work that is a whole page instead of a shader, in a frame */
 .case-dom { position: absolute; inset: 0; display: none; }
@@ -265,14 +233,18 @@ main { position: relative; z-index: 2; }
 
 /* case view (full-screen study) */
 .case { position: fixed; inset: 0; z-index: 70; background: #000; display: none; }
-.work-page .case { top: 64px; } /* the nav bar stays visible above it */
 .case.on { display: block; }
 .case canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; } /* a finger drag moves the study instead of scrolling */
 /* words over the study, laid out like the first screen of a website; the pointer passes through to the study */
-.case-hero { position: absolute; left: 7.5%; top: 50%; transform: translateY(-50%); width: min(620px, 85%); display: grid; gap: 22px; justify-items: start; color: #f3f3f0; pointer-events: none; }
+.case-hero { position: absolute; left: 7.5%; top: 50%; transform: translateY(-50%); width: min(620px, 85%); display: grid; gap: 22px; justify-items: start; color: #f3f3f0; pointer-events: none; isolation: isolate; }
+/* a soft dark-sage shade behind the words, so they stay readable when a bright blob drifts behind them */
+.case-hero::before {
+  content: ""; position: absolute; inset: -60px -80px; z-index: -1; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(14, 19, 15, 0.86), rgba(14, 19, 15, 0.78) 55%, rgba(14, 19, 15, 0.45) 80%, transparent);
+}
 .case-hero[hidden] { display: none; }
 .case-hero h2 { font-weight: 500; font-size: clamp(30px, 5vw, 68px); line-height: 1.08; letter-spacing: -0.02em; }
-.case-hero p { max-width: 32em; font-size: clamp(14px, 1.25vw, 18px); line-height: 1.7; color: #c3c6c8; }
+.case-hero p { max-width: 32em; font-size: clamp(14px, 1.25vw, 18px); line-height: 1.7; color: #e6e8e3; }
 .case-hero a { pointer-events: auto; padding: 14px 22px; background: #f3f3f0; color: #111; font-size: 12px; letter-spacing: 0.18em; transition: 0.2s; }
 .case-hero a:hover { background: #d8cfa8; } /* sand, from the Soft Body palette */
 /* plain pixels or characters: only one of the two canvases shows */
@@ -335,6 +307,8 @@ svg.tech-circuit { display: none; } /* only holds the line data; js/ascii-circui
 .tech-done.on { opacity: 1; }
 .tech.instant * { transition: none !important; }
 .tech-cue { z-index: 1; background: var(--paper); } /* size comes from .scroll-cue */
+/* "what do you need": a label pointing up at the two cards, not a button (scrolling up still goes back) */
+.choose-cue { margin: 0; pointer-events: none; } /* no hover, no pointer; scrolls and swipes pass through to the page */
 .tech-cue b { font-weight: inherit; }
 /* hidden while the names play in; once they're all shown it fades in and bobs gently so it gets noticed */
 .tech-cue.waiting { opacity: 0; pointer-events: none; }
@@ -384,7 +358,8 @@ svg.tech-circuit { display: none; } /* only holds the line data; js/ascii-circui
 
   .hero-meta { top: 110px; left: 16px; }
   .hero-copy { left: 16px; right: 16px; gap: 18px; }
-  .hero-title { white-space: normal; }
+  /* tighter spacing so "[ WEB DEVELOPER ]" stays on one line instead of dropping its "]" */
+  .hero-title { white-space: normal; font-size: clamp(17px, 5.6vw, 22px); letter-spacing: 0.2em; }
 
   /* two panels, top and bottom, leaving the middle clear for the circle */
   .trace { font-size: 8px; }
@@ -395,17 +370,16 @@ svg.tech-circuit { display: none; } /* only holds the line data; js/ascii-circui
   /* phones: the cue is a proper tap target */
   .scroll-cue { bottom: 20px; gap: 8px; padding: 12px 22px; font-size: 13px; font-weight: 500; letter-spacing: 0.22em; white-space: nowrap; color: var(--ink); border: 1px solid var(--line); background: var(--paper); }
   .scroll-cue span { font-size: 18px; }
-  .tech-name { font-size: 12px; padding: 5px 9px; gap: 8px; }
-  .tech-name small { display: none; }
+  /* names stay narrow enough for two columns either side of the circuit in the middle (js/home.js) */
+  .tech-name { font-size: 11px; letter-spacing: 0.02em; padding: 5px 8px; gap: 8px; }
+  .tech-name small, .tech-name i { display: none; }
+  .tech-name.hot { box-shadow: 0 0 0 2px var(--accent-soft); }
   .cta-row { grid-template-columns: 1fr; gap: 16px; }
   .cta-card { padding: 20px 18px; }
   .cta-wrap h2 { margin-bottom: 20px; }
 
-  .work-stage { padding: 130px 16px 40px; align-content: start; }
-  .work-grid { grid-template-columns: repeat(2, 1fr); gap: 16px; }
   /* pages that scroll: the fixed bar gets a background so content doesn't run underneath it */
-  .contact-page .hud, .work-page .hud { background: var(--paper); padding-bottom: 10px; }
-  .work-stage { padding-top: 90px; }
+  .contact-page .hud { background: var(--paper); padding-bottom: 10px; }
   }
 
 @media (prefers-reduced-motion: reduce) {
@@ -413,17 +387,10 @@ svg.tech-circuit { display: none; } /* only holds the line data; js/ascii-circui
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
 
-/* phones: the nav bar is taller there, so the work page's boot log and full-screen view start lower */
+/* phones: the controls box and the words over a work open full screen, closer to the edges */
 @media (max-width: 760px) {
-  .work-page .case { top: 56px; } /* the bar is one row now */
-  .work-grid { grid-template-columns: repeat(2, 1fr); } /* phones: two to a row */
   .case-panel { right: 16px; bottom: 16px; }
   .case-hero { left: 16px; width: calc(100% - 32px); top: 45%; }
-}
-
-/* small phones: one work per row, so the live screens aren't tiny */
-@media (max-width: 480px) {
-  .work-grid { grid-template-columns: 1fr; }
 }
 
 /* ---------- a work opened full screen ---------- */
@@ -449,5 +416,87 @@ body.case-open .nav-back:hover { background: #e8e8e5; border-color: #e8e8e5; col
 body.case-open .hud .rule { display: none; }
 @media (max-width: 760px) {
   body.case-open .hud { padding-bottom: 10px; }
-  .case.is-page .case-dom { top: 82px; } /* the nav bar is 82px tall on phones */
+  /* with BACK added the bar holds five buttons: tighter spacing keeps them on one row, none wrapping */
+  body.case-open .hud { padding-left: 8px; padding-right: 8px; }
+  body.case-open .hud-left { gap: 5px; }
+  body.case-open .hud-right { gap: 4px; }
+  body.case-open .nav-btn { padding: 7px 5px; letter-spacing: 0.04em; white-space: nowrap; }
+  body.case-open .hud .chip { padding: 6px 5px; letter-spacing: 0.04em; white-space: nowrap; }
+  .case.is-page .case-dom { top: 50px; } /* the nav bar is one 50px row on phones */
 }
+
+/* ---------- concept work: a gallery on the paper, with the circuit lines of the home page behind it ----------
+   Wide screens with a mouse: one row of big live screens that moves sideways as the page scrolls down
+   (the row is pinned while the page scrolls past it; js/work.js turns the scroll into the sideways move).
+   Phones and tablets: the same cards stacked, one per row. */
+.work-page { --g-ink: var(--ink); --g-muted: var(--muted); --g-line: var(--line); }
+.work-page .hud { background: rgba(244, 241, 222, 0.92); padding-bottom: 14px; } /* the cards scroll under it on phones */
+/* the circuit lines (js/work.js builds them, js/ascii-circuit.js draws them): fixed behind the gallery.
+   Every card has the paper behind it, so the lines only show in the gaps and margins, never through text. */
+.gallery-lines { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+.work-stage { position: relative; z-index: 1; }
+.work-cmd { position: relative; align-self: flex-start; width: max-content; max-width: 100%; background: var(--paper); }
+
+.work-cmd { font-size: 12px; letter-spacing: 0.04em; color: var(--g-muted); }
+.tile { display: grid; gap: 12px; padding: 0; border: 0; background: var(--paper); text-align: left; color: var(--g-ink); font: inherit; }
+.tile-num { display: flex; justify-content: space-between; font-size: 11px; letter-spacing: 0.12em; color: var(--g-muted); }
+.tile-num b { font-weight: 500; color: var(--g-ink); }
+.tile-screen { position: relative; display: block; aspect-ratio: 4 / 3; container-type: inline-size; background: #000; overflow: hidden; outline: 1px solid var(--g-line); transition: outline-color 0.25s; }
+.tile-screen canvas { width: 100%; height: 100%; display: block; }
+/* a work that is a whole page, in a frame */
+.tile-screen iframe { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border: 0; pointer-events: none; }
+/* a page with no clean preview of its own: drawn three times larger and shrunk to fit, so it lays out like a real screen */
+.tile-screen iframe.shrunk { width: 300%; height: 300%; transform: scale(0.33334); transform-origin: 0 0; }
+.case-open .tile-screen iframe { display: none; } /* rests while a work is open full screen */
+/* a work's headline written over its screen (sized from the screen, so it scales with it) */
+.tile-hero { position: absolute; left: 8cqw; right: 8cqw; top: 50%; transform: translateY(-50%); font-size: 7cqw; font-weight: 500; line-height: 1.12; letter-spacing: -0.01em; color: #f3f3f0; pointer-events: none; }
+.tile-name { font-size: 15px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; }
+.tile-biz { margin-top: -6px; font-size: 12px; letter-spacing: 0.04em; color: var(--g-muted); }
+.tile-biz:empty { display: none; }
+/* why it fits + BUILT WITH: always shown; width: 0 + min-width: 100% keeps them as wide as the screen above */
+.tile-about { display: grid; gap: 12px; width: 0; min-width: 100%; }
+.tile-fit { max-width: 88ch; font-size: 12.5px; line-height: 1.6; color: var(--g-muted); }
+.tile-fit:empty, .tile-tech:empty { display: none; }
+.tile-tech { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 10.5px; letter-spacing: 0.14em; color: var(--g-muted); }
+.tile-tech-label { margin-right: 4px; }
+.tile-tech i { padding: 3px 8px; border: 1px solid var(--line); font-style: normal; letter-spacing: 0.06em; color: var(--g-ink); }
+.tile:hover .tile-screen, .tile:focus-visible .tile-screen { outline: 1px solid var(--g-ink); }
+.tile:focus-visible { outline: none; }
+.tile:focus-visible .tile-name { text-decoration: underline 1px; text-underline-offset: 5px; }
+
+/* phones and tablets (and any screen without a mouse): one card per row */
+.work-stage { padding: 96px 16px 56px; }
+.gallery-track { display: grid; gap: 52px; margin-top: 22px; }
+.gallery-progress { display: none; }
+@media (min-width: 600px) { .work-stage { padding: 104px 40px 72px; } .gallery-track { gap: 64px; } }
+
+/* wide screens with a mouse: the sideways row */
+.gallery-h .work-stage { padding: 0; }
+.gallery-h .gallery-pin { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; display: flex; flex-direction: column; justify-content: center; gap: 3vh; padding: 84px 0 64px; }
+.gallery-h .work-cmd { padding: 0 6vw; }
+.gallery-h .gallery-track { display: flex; align-items: flex-start; gap: 7vw; width: max-content; margin: 0; padding: 0 6vw; will-change: transform; }
+.gallery-h .tile { flex: none; height: auto; }
+.gallery-h .tile-screen { height: min(58vh, calc(100vh - 400px), 620px); width: auto; } /* leaves room below for the title, why it fits and BUILT WITH */
+.gallery-h .gallery-progress { position: absolute; left: 6vw; right: 6vw; bottom: 30px; display: flex; align-items: center; gap: 18px; font-size: 11px; letter-spacing: 0.12em; color: var(--g-muted); }
+.gallery-progress i { flex: 1; height: 1px; background: var(--g-line); }
+.gallery-progress b { display: block; height: 1px; width: 0; background: var(--g-ink); }
+/* "SCROLL" hints, gone after the first scroll (js/work.js adds .scrolled) */
+.gal-hint { color: var(--g-ink); transition: opacity 0.6s; }
+.gal-hint-touch { position: fixed; left: 50%; bottom: 18px; z-index: 5; transform: translateX(-50%); margin: 0; padding: 8px 14px; border: 1px solid var(--line); background: var(--paper); font-size: 11px; letter-spacing: 0.18em; white-space: nowrap; color: var(--g-ink); pointer-events: none; transition: opacity 0.6s; }
+.gallery-h .gal-hint-touch, .case-open .gal-hint-touch { display: none; }
+.scrolled .gal-hint, .scrolled .gal-hint-touch { opacity: 0; }
+
+/* the round cursor: a dot that grows into a circle reading OPEN over a work, with a SCROLL label beside it
+   everywhere else (js/work.js) */
+.cursor { position: fixed; left: 0; top: 0; z-index: 60; width: 0; height: 0; display: none; pointer-events: none; transition: opacity 0.2s; }
+.cursor-dot { position: absolute; left: -42px; top: -42px; width: 84px; height: 84px; display: grid; place-items: center; border-radius: 50%; background: var(--g-ink); color: var(--paper); font-size: 11px; font-style: normal; letter-spacing: 0.16em; transform: scale(0.12); transition: transform 0.25s; }
+.cursor-dot span { opacity: 0; transition: opacity 0.2s; }
+.cursor.big .cursor-dot { transform: scale(1); }
+.cursor.big .cursor-dot span { opacity: 1; }
+.cursor-hint { position: absolute; left: 16px; top: -7px; white-space: nowrap; font-size: 11px; line-height: 14px; letter-spacing: 0.16em; color: var(--g-ink); transition: opacity 0.2s; }
+.cursor.back .cursor-hint { left: auto; right: 16px; }
+.cursor.big .cursor-hint { opacity: 0; }
+.cursor.out { opacity: 0; }
+.custom-cursor .cursor { display: block; }
+.custom-cursor .gallery, .custom-cursor .gallery * { cursor: none; }
+.case-open .cursor { display: none; }

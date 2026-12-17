@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Decrypt Reveal</title>
+    <meta name="description" content="A full-screen cipher that decrypts under your cursor.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body>
+    <!-- index.html?preview: the same, for the small card on the work page (the lens sweeps by itself, or follows the
+         pointer passed in from the card) -->
+    <script>
+      if (new URLSearchParams(location.search).has("preview")) document.documentElement.dataset.preview = "";
+    </script>
+
+    <!-- A full-screen hero for a (made-up) privacy app, shown as a cipher of green characters on black. A lens
+         that follows the pointer (a finger on phones, or a slow sweep when nobody points) decrypts it (script.js). -->
+    <main class="stage">
+      <canvas class="reveal" id="reveal" aria-hidden="true"></canvas>
+
+      <!-- the page itself, for screen readers (the canvas only shows it) -->
+      <div class="sr-only">
+        <p>nullkey. How it works, Security, Pricing.</p>
+        <h1>Decrypted only for you.</h1>
+        <p>End-to-end encryption for your files, chats and backups. Only your key opens them.</p>
+        <p>Get your key.</p>
+        <p>Threats blocked this week: a chart rising week by week, and 0 leaks.</p>
+        <ul><li>Zero-knowledge: we can't read it</li><li>Your keys: on your device</li><li>Audited: every quarter</li></ul>
+      </div>
+
+      <!-- a small hint, until the visitor points (script.js) -->
+      <p class="hint" id="hint" aria-hidden="true"><span class="fine">Move your cursor to decrypt</span><span class="touch">Touch to decrypt</span></p>
+    </main>
+
+    <script type="module" src="script.js"></script>
+  </body>
+</html>
